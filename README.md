@@ -24,7 +24,7 @@ This repository contains a complete implementation, but it has **not been connec
 | Public site (home, Cyber Cloud, map, trends, database, detail pages, analytics, briefing, advisories, static pages) | Implemented. Visually checked on desktop and mobile with clearly fictional local test data, which is not part of this repository. |
 | Editorial dashboard | Implemented and tested end to end locally: sign-in, review queue (publish, reject, mark checked, merge), record editing with revision history, attaching sources, reports, source registry and briefing review. |
 | Design references | The brief mentioned reference images (Tandem.bi, LOD cloud), but none were received. The design follows the written direction: palette, typography and an editorial, non-SaaS layout. |
-| Production data | **None.** The site deliberately shows empty states until the first ingestion run. No sample or fabricated incidents ship with the code. |
+| Production data | **None.** The site deliberately shows empty states until the first ingestion run. No sample incidents are ever shown in production. A separate, clearly labelled [demo mode](#demo-mode) exists for showing the design. |
 
 ---
 
@@ -119,6 +119,17 @@ No secret key is ever sent to the browser. Without the Supabase variables, the s
 2. Check **Sources** for feeds that fail. Feed URLs change over time, so edit or disable those.
 3. Review **Review queue** and publish what the sources support.
 4. Enable the optional sources (SEC EDGAR 8-K, ransomware.live) once you have decided on your policy. Leak-site claims are always "alleged" and always reviewed.
+
+### Demo mode
+
+`NEXT_PUBLIC_DEMO_MODE=1` builds a demonstration of the site that needs no Supabase project. It is for showing the design and features only.
+
+- Every page shows the banner "Demo: all records are fictional", and incident pages are labelled "Fictional demo record".
+- The data is generated in code (`src/lib/demo/`). Organisations use well-known sample-company names such as Contoso and Fabrikam. Threat actors, publications and advisories are invented, links go to `example.com/.org/.net`, and CVE-style IDs use the impossible year 0000. Records are generated day by day, so they keep their IDs, and a new batch "arrives" after 05:17 UTC each day.
+- Search engines are kept out: `robots.txt` disallows everything, pages carry `noindex`, responses send `X-Robots-Tag: noindex`, the sitemap is empty and structured data is omitted.
+- `/admin` is switched off.
+
+Never set it on the real site. The flag is off unless it is exactly `1`.
 
 ---
 

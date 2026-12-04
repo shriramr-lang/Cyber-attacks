@@ -5,13 +5,26 @@ export const SITE_TAGLINE = "A public record of cyberattacks happening around th
 export const SITE_DESCRIPTION =
   "A public, searchable record of publicly reported cyberattacks around the world. Every incident links to its original sources. Updated daily.";
 
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
+// On Vercel, fall back to the project's production domain (a system variable Vercel exposes at build time).
+const VERCEL_URL = process.env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL;
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || (VERCEL_URL ? `https://${VERCEL_URL}` : "http://localhost:3000")).replace(/\/$/, "");
 export const SUPABASE_URL = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/$/, "");
 export const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || "";
 export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL || null;
 
+/**
+ * Demo mode: the public pages show a generated, entirely fictional dataset
+ * (src/lib/demo), every page says so, search engines are told not to index
+ * the site and the editorial dashboard is switched off. Off unless
+ * NEXT_PUBLIC_DEMO_MODE=1. Never enable it on the real site.
+ */
+export const DEMO_MODE = process.env.NEXT_PUBLIC_DEMO_MODE === "1";
+
 /** True when the site can reach a Supabase project. */
-export const isConfigured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+export const hasSupabase = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+
+/** True when the public pages have data to show (Supabase, or the demo dataset). */
+export const isConfigured = DEMO_MODE || hasSupabase;
 
 /** Public data is cached for this many seconds (pages and API routes). */
 export const REVALIDATE_SECONDS = 300;

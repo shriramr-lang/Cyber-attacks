@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { IncidentTable } from "@/components/IncidentTable";
 import { NotConfigured } from "@/components/NotConfigured";
-import { isConfigured, SITE_NAME, SITE_URL } from "@/lib/config";
+import { DEMO_MODE, isConfigured, SITE_NAME, SITE_URL } from "@/lib/config";
 import { getIncident, getIncidentRevisions, getIncidentSources, getRelatedIncidents, publicIdFromSlug } from "@/lib/data";
 import { formatDate, formatDateTime, formatNumber, formatUsd, NOT_DISCLOSED } from "@/lib/format";
 import {
@@ -83,7 +83,9 @@ export default async function IncidentPage({ params }: Props) {
 
   return (
     <article className="container-page pt-10 sm:pt-14">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      {!DEMO_MODE && (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      )}
       <nav aria-label="Breadcrumb" className="label text-muted-strong">
         <Link href="/database" className="hover:text-accent">The database</Link>
         <span aria-hidden="true"> / </span>
@@ -92,6 +94,12 @@ export default async function IncidentPage({ params }: Props) {
 
       <header className="mt-8 border-b border-ink pb-10">
         <p className="label flex flex-wrap gap-x-3 gap-y-1 text-muted-strong">
+          {DEMO_MODE && (
+            <>
+              <span className="text-accent">Fictional demo record</span>
+              <span aria-hidden="true">·</span>
+            </>
+          )}
           <span>{CATEGORY_LABEL[i.category]}</span>
           <span aria-hidden="true">·</span>
           <span className={i.verification_status === "confirmed" ? "text-ink" : ""}>{VERIFICATION_LABEL[i.verification_status]}</span>

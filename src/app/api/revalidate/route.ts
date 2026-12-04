@@ -1,6 +1,6 @@
 import { revalidateTag } from "next/cache";
 import { createClient } from "@supabase/supabase-js";
-import { isConfigured, PUBLIC_DATA_TAG, SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/config";
+import { DEMO_MODE, hasSupabase, PUBLIC_DATA_TAG, SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/config";
 
 /**
  * Lets an administrator refresh the public pages immediately after approving,
@@ -8,7 +8,7 @@ import { isConfigured, PUBLIC_DATA_TAG, SUPABASE_ANON_KEY, SUPABASE_URL } from "
  * Requires the caller's Supabase session token and admin membership.
  */
 export async function POST(request: Request) {
-  if (!isConfigured) return Response.json({ error: "Not configured" }, { status: 503 });
+  if (DEMO_MODE || !hasSupabase) return Response.json({ error: "Not configured" }, { status: 503 });
   const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   if (!token) return Response.json({ error: "Unauthorized" }, { status: 401 });
 

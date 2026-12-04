@@ -1,6 +1,6 @@
 import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { isConfigured, PUBLIC_DATA_TAG, REVALIDATE_SECONDS, SUPABASE_ANON_KEY, SUPABASE_URL } from "../config";
+import { hasSupabase, PUBLIC_DATA_TAG, REVALIDATE_SECONDS, SUPABASE_ANON_KEY, SUPABASE_URL } from "../config";
 
 let client: SupabaseClient | null = null;
 
@@ -10,7 +10,7 @@ let client: SupabaseClient | null = null;
  * Row Level Security limits it to published, sourced records.
  */
 export function publicDb(): SupabaseClient {
-  if (!isConfigured) throw new NotConfiguredError();
+  if (!hasSupabase) throw new NotConfiguredError();
   client ??= createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     global: {

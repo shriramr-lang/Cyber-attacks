@@ -7,6 +7,9 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
 ];
 
+// The demo deployment (fictional data) must never be indexed.
+if (process.env.NEXT_PUBLIC_DEMO_MODE === "1") securityHeaders.push({ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" });
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,

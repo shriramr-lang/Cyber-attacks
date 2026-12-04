@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
-import { PAGE_SIZE } from "./config";
+import { DEMO_MODE, PAGE_SIZE } from "./config";
+import * as demo from "./demo/queries";
 import { decodeIndex, rangeStart, type RangeKey, type RawIndex } from "./index-data";
 import { publicDb } from "./supabase/public";
 import type { Advisory, Briefing, Incident, PublicSource, Revision, SiteStatus, SourceLink } from "./types";
@@ -14,10 +15,12 @@ function check<T>(res: { data: T | null; error: { message: string } | null }, wh
 // Site-wide
 // ---------------------------------------------------------------------------
 export const getSiteStatus = cache(async (): Promise<SiteStatus> => {
+  if (DEMO_MODE) return demo.demoSiteStatus();
   return check(await publicDb().rpc("get_site_status"), "site status") as SiteStatus;
 });
 
 export const getIndexRaw = cache(async (): Promise<RawIndex> => {
+  if (DEMO_MODE) return demo.demoIndexRaw();
   return check(await publicDb().rpc("incident_index"), "incident index") as RawIndex;
 });
 
@@ -40,6 +43,7 @@ export type IncidentListRow = Pick<
 >;
 
 export async function getRecentIncidents(limit = 12): Promise<IncidentListRow[]> {
+  if (DEMO_MODE) return demo.demoRecentIncidents(limit);
   return check(
     await publicDb().from("incident_feed").select(LIST_COLUMNS)
       .order("reported_date", { ascending: false }).order("public_id", { ascending: false }).limit(limit),
@@ -101,6 +105,7 @@ function likeTerm(term: string) {
 }
 
 export async function searchIncidents(q: IncidentQuery): Promise<{ rows: IncidentListRow[]; total: number }> {
+  if (DEMO_MODE) return demo.demoSearchIncidents(q);
   let query = publicDb().from("incident_feed").select(LIST_COLUMNS, { count: "exact" });
   const words = likeTerm(q.q).split(" ").filter(Boolean).slice(0, 6);
   for (const w of words) query = query.ilike("search_text", `%${w}%`);
@@ -145,11 +150,13 @@ export function publicIdFromSlug(slug: string): string | null {
 }
 
 export const getIncident = cache(async (publicId: string): Promise<Incident | null> => {
+  if (DEMO_MODE) return demo.demoIncident(publicId);
   const res = await publicDb().from("incident_feed").select("*").eq("public_id", publicId).maybeSingle();
   return check(res, "incident") as Incident | null;
 });
 
 export async function getIncidentSources(incidentId: string): Promise<SourceLink[]> {
+  if (DEMO_MODE) return demo.demoIncidentSources(incidentId);
   return check(
     await publicDb().from("incident_source_links").select("*").eq("incident_id", incidentId)
       .order("role", { ascending: false }).order("published_at", { ascending: true, nullsFirst: false }),
@@ -158,6 +165,7 @@ export async function getIncidentSources(incidentId: string): Promise<SourceLink
 }
 
 export async function getIncidentRevisions(incidentId: string): Promise<Revision[]> {
+  if (DEMO_MODE) return demo.demoIncidentRevisions(incidentId);
   return check(
     await publicDb().from("incident_revision_feed").select("*").eq("incident_id", incidentId)
       .order("created_at", { ascending: false }).limit(25),
@@ -166,6 +174,7 @@ export async function getIncidentRevisions(incidentId: string): Promise<Revision
 }
 
 export async function getRelatedIncidents(incident: Incident): Promise<{ sameOrg: IncidentListRow[]; sameActor: IncidentListRow[] }> {
+  if (DEMO_MODE) return demo.demoRelatedIncidents(incident);
   const db = publicDb();
   const [org, actor] = await Promise.all([
     db.from("incident_feed").select(LIST_COLUMNS).eq("organisation_id", incident.organisation_id).neq("id", incident.id)
@@ -185,6 +194,7 @@ export async function getRelatedIncidents(incident: Incident): Promise<{ sameOrg
 // Briefings
 // ---------------------------------------------------------------------------
 export async function getBriefingArchive(limit = 60): Promise<Pick<Briefing, "edition_date" | "title" | "summary">[]> {
+  if (DEMO_MODE) return demo.demoBriefingArchive(limit);
   return check(
     await publicDb().from("briefings").select("edition_date,title,summary").eq("status", "published")
       .order("edition_date", { ascending: false }).limit(limit),
@@ -193,6 +203,7 @@ export async function getBriefingArchive(limit = 60): Promise<Pick<Briefing, "ed
 }
 
 export const getBriefing = cache(async (date: string): Promise<Briefing | null> => {
+  if (DEMO_MODE) return demo.demoBriefing(date);
   return check(
     await publicDb().from("briefings").select("*").eq("status", "published").eq("edition_date", date).maybeSingle(),
     "briefing",
@@ -200,6 +211,7 @@ export const getBriefing = cache(async (date: string): Promise<Briefing | null> 
 });
 
 export async function getLatestBriefing(): Promise<Briefing | null> {
+  if (DEMO_MODE) return demo.demoLatestBriefing();
   return check(
     await publicDb().from("briefings").select("*").eq("status", "published").order("edition_date", { ascending: false }).limit(1).maybeSingle(),
     "latest briefing",
@@ -228,6 +240,7 @@ export function parseAdvisoryQuery(sp: Params): AdvisoryQuery {
 }
 
 export async function getAdvisories(q: AdvisoryQuery): Promise<{ rows: Advisory[]; total: number }> {
+  if (DEMO_MODE) return demo.demoAdvisories(q);
   let query = publicDb().from("advisory_feed").select("*", { count: "exact" });
   if (q.kind) query = query.eq("kind", q.kind);
   if (q.exploited) query = query.eq("exploited_in_wild", true);
@@ -244,6 +257,7 @@ export async function getAdvisories(q: AdvisoryQuery): Promise<{ rows: Advisory[
 }
 
 export async function getSources(): Promise<PublicSource[]> {
+  if (DEMO_MODE) return demo.demoSources();
   return check(
     await publicDb().from("sources").select(
       "id,slug,name,homepage_url,feed_url,source_type,integration_method,content_kind,reliability,enabled,last_fetch_at,last_success_at,last_status",

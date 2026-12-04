@@ -3,7 +3,7 @@ import { IncidentTable } from "@/components/IncidentTable";
 import { LazyCloud, LazyMap, LazyTrends } from "@/components/home/Islands";
 import { EmptyState, NotConfigured } from "@/components/NotConfigured";
 import { SectionHeading } from "@/components/SectionHeading";
-import { isConfigured, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/config";
+import { DEMO_MODE, isConfigured, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/config";
 import { getLatestBriefing, getRecentIncidents, getSiteStatus } from "@/lib/data";
 import { formatDate, formatDateTime, formatNumber, isoDay } from "@/lib/format";
 
@@ -23,21 +23,23 @@ export default async function HomePage() {
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "Dataset",
-            name: SITE_NAME,
-            description: SITE_DESCRIPTION,
-            url: SITE_URL,
-            isAccessibleForFree: true,
-            dateModified: status?.last_refreshed_at ?? undefined,
-            keywords: ["cyberattacks", "data breaches", "ransomware", "cybersecurity incidents"],
-          }).replace(/</g, "\\u003c"),
-        }}
-      />
+      {!DEMO_MODE && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "Dataset",
+              name: SITE_NAME,
+              description: SITE_DESCRIPTION,
+              url: SITE_URL,
+              isAccessibleForFree: true,
+              dateModified: status?.last_refreshed_at ?? undefined,
+              keywords: ["cyberattacks", "data breaches", "ransomware", "cybersecurity incidents"],
+            }).replace(/</g, "\\u003c"),
+          }}
+        />
+      )}
 
       {/* Hero */}
       <section className="container-page pb-16 pt-14 sm:pt-20 lg:pb-24 lg:pt-28">
