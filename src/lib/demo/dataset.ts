@@ -455,7 +455,7 @@ function makeIncident(r: Rng, seq: number, day: number, indexInDay: number): Dra
       at: first.at,
       kind: "fields_updated",
       source: first.source,
-      affected: Math.round(Math.exp(6 + r() * 9) / 10) * 10,
+      affected: Math.round(Math.exp(6 + r() * (scale - 1.5)) / 10) * 10,
     });
   }
   if (r() < 0.22) events.push({ at: at(day + 1 + Math.floor(r() * 3), 9 * 60 + Math.floor(r() * 480)), kind: "verified" });
