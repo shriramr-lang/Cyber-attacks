@@ -46,9 +46,16 @@ export async function fetchWithRetry(
       }
     } catch (err) {
       if (err instanceof FetchError && err.status && err.status < 500 && err.status !== 429) throw err;
-      lastError = err instanceof DOMException && err.name === "AbortError"
-        ? new FetchError(`Timed out after ${timeoutMs}ms fetching ${new URL(url).host}`)
-        : err;
+      if (err instanceof DOMException && err.name === "AbortError") {
+        lastError = new FetchError(`Timed out after ${timeoutMs}ms fetching ${new URL(url).host}`);
+      } else if (err instanceof TypeError) {
+        // Network-level failure (DNS, TLS, connection refused, blocked egress).
+        const cause = (err as { cause?: unknown }).cause;
+        const detail = cause instanceof Error ? cause.message : err.message;
+        lastError = new FetchError(`Could not connect to ${new URL(url).host} (${detail})`);
+      } else {
+        lastError = err;
+      }
     } finally {
       clearTimeout(timer);
     }

@@ -393,7 +393,9 @@ const server = http.createServer(async (req, res) => {
   if (req.method === "OPTIONS") {
     res.writeHead(204, {
       "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Headers": "authorization, apikey, content-type, prefer, range, accept, accept-profile, content-profile, x-client-info, x-cron-secret",
+      // Echo what the browser asks for (supabase-js adds headers such as x-supabase-api-version).
+      "Access-Control-Allow-Headers": req.headers["access-control-request-headers"] ||
+        "authorization, apikey, content-type, prefer, range, accept, accept-profile, content-profile, x-client-info, x-cron-secret",
       "Access-Control-Allow-Methods": "GET, HEAD, POST, PATCH, DELETE, OPTIONS",
     });
     return res.end();

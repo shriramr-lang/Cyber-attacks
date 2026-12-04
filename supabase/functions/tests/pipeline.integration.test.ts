@@ -55,6 +55,20 @@ function mockExtractor(inputs: ExtractionInput[]) {
   return Promise.resolve({ results, info: { model: "mock", inputTokens: 0, outputTokens: 0 } });
 }
 
+// Removes everything the fixtures create, so the test can be re-run on any local database.
+const FIXTURE_SLUGS = ["test-fixture-a", "test-fixture-b", "test-fixture-broken"];
+const FIXTURE_ORGS = ["northwind health", "fabrikam logistics", "contoso bank"];
+async function cleanupFixtures(db: ReturnType<typeof serviceClient>) {
+  await db.from("sources").delete().in("slug", FIXTURE_SLUGS); // cascades to reports and their incident links
+  const orgs = (await db.from("organisations").select("id").in("normalized_name", FIXTURE_ORGS)).data ?? [];
+  if (orgs.length) {
+    const ids = orgs.map((o: { id: string }) => o.id);
+    await db.from("incidents").delete().in("organisation_id", ids);
+    await db.from("organisations").delete().in("id", ids);
+  }
+  await db.from("advisories").delete().contains("cve_ids", ["CVE-2026-99999"]);
+}
+
 Deno.test({ name: "pipeline ingests, deduplicates, queues and publishes", ignore: !enabled, sanitizeResources: false, sanitizeOps: false }, async () => {
   const fixtures = new URL("./fixtures/", import.meta.url);
   const server = Deno.serve({ port: 0, onListen: () => {} }, async (req) => {
@@ -67,10 +81,10 @@ Deno.test({ name: "pipeline ingests, deduplicates, queues and publishes", ignore
   });
   const base = `http://127.0.0.1:${server.addr.port}`;
   const db = serviceClient();
-  const slugs = ["test-fixture-a", "test-fixture-b", "test-fixture-broken"];
+  const slugs = FIXTURE_SLUGS;
 
   try {
-    await db.from("sources").delete().in("slug", slugs);
+    await cleanupFixtures(db);
     const ins = await db.from("sources").insert([
       { slug: "test-fixture-a", name: "Fixture News", homepage_url: base, feed_url: `${base}/feed-a.xml`, source_type: "publication",
         integration_method: "rss", adapter: "rss", reliability: "high", auto_publish: true, config: { max_age_days: 3650 } },
@@ -138,6 +152,7 @@ Deno.test({ name: "pipeline ingests, deduplicates, queues and publishes", ignore
     assertEquals(run2Row.items_new, 0);
     assertEquals((await db.from("incidents").select("id").eq("organisation_id", org[0].id)).data!.length, 1);
   } finally {
+    await cleanupFixtures(db);
     await server.shutdown();
   }
 });

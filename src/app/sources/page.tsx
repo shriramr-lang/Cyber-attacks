@@ -1,0 +1,93 @@
+import type { Metadata } from "next";
+import { NotConfigured } from "@/components/NotConfigured";
+import { StaticPage } from "@/components/StaticPage";
+import { isConfigured } from "@/lib/config";
+import { getSources, getSiteStatus } from "@/lib/data";
+import { formatDateTime } from "@/lib/format";
+import { SOURCE_TYPE_LABEL } from "@/lib/taxonomy";
+import type { PublicSource } from "@/lib/types";
+
+export const revalidate = 300;
+export const metadata: Metadata = {
+  title: "Data sources",
+  description: "Every source Cyberattacks.fyi reads, how it is integrated, how reliable it is considered, and when it was last fetched.",
+  alternates: { canonical: "/sources" },
+};
+
+const RELIABILITY: Record<string, string> = { high: "High", medium: "Medium", low: "Low", unreliable: "Unreliable" };
+const METHOD: Record<string, string> = { rss: "RSS / Atom feed", json_api: "API", manual: "Manual" };
+
+export default async function SourcesPage() {
+  const [sources, status] = isConfigured ? await Promise.all([getSources(), getSiteStatus()]) : [null, null];
+  return (
+    <>
+    <StaticPage
+      title="Data sources"
+      lead="The source registry: what the daily pipeline reads, how, and whether it worked last time."
+    >
+      <p>
+        Sources are read through their official feeds and APIs, within their terms of use. Cyberattacks.fyi stores structured facts and links
+        to the original reporting; it does not republish articles. Reliability ratings decide whether incidents from a source can be
+        published automatically or need an editor&rsquo;s review first.
+      </p>
+      {status?.last_refreshed_at && (
+        <p className="mono text-sm text-muted-strong">Last successful refresh: {formatDateTime(status.last_refreshed_at)}</p>
+      )}
+      {!sources && <NotConfigured what="sources" />}
+    </StaticPage>
+    {sources && (
+      <div className="container-page mt-10">
+        <SourceTable sources={sources} />
+      </div>
+    )}
+    </>
+  );
+}
+
+function SourceTable({ sources }: { sources: PublicSource[] }) {
+  const groups = new Map<string, PublicSource[]>();
+  for (const s of sources) groups.set(s.source_type, [...(groups.get(s.source_type) ?? []), s]);
+  return (
+    <div className="overflow-x-auto">
+      {[...groups].map(([type, list]) => (
+        <section key={type} className="mb-10">
+          <h2 className="label text-muted-strong">{SOURCE_TYPE_LABEL[type] ?? type}</h2>
+          <table className="mt-3 w-full min-w-[40rem] border-collapse text-left text-sm">
+            <thead>
+              <tr className="label border-b border-ink text-muted-strong">
+                <th scope="col" className="py-2 pr-4 font-normal">Source</th>
+                <th scope="col" className="py-2 pr-4 font-normal">Method</th>
+                <th scope="col" className="py-2 pr-4 font-normal">Reliability</th>
+                <th scope="col" className="py-2 pr-4 font-normal">Status</th>
+                <th scope="col" className="py-2 font-normal">Last successful fetch</th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.map((s) => (
+                <tr key={s.id} className="border-b border-rule">
+                  <td className="py-3 pr-4">
+                    <a href={s.homepage_url} target="_blank" rel="noopener noreferrer" className="link">{s.name}</a>
+                  </td>
+                  <td className="py-3 pr-4 text-muted-strong">{METHOD[s.integration_method] ?? s.integration_method}</td>
+                  <td className="py-3 pr-4">{RELIABILITY[s.reliability] ?? s.reliability}</td>
+                  <td className="py-3 pr-4">
+                    {!s.enabled ? (
+                      <span className="text-muted-strong">Not active</span>
+                    ) : s.last_status === "ok" ? (
+                      "Working"
+                    ) : s.last_status === "error" ? (
+                      <span className="text-accent">Last fetch failed</span>
+                    ) : (
+                      <span className="text-muted-strong">Not fetched yet</span>
+                    )}
+                  </td>
+                  <td className="mono py-3 text-[0.8125rem] text-muted-strong">{s.last_success_at ? formatDateTime(s.last_success_at) : "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      ))}
+    </div>
+  );
+}

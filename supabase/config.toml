@@ -1,0 +1,19 @@
+# Supabase CLI configuration (local stack and `supabase functions deploy`).
+project_id = "cyberattacks-fyi"
+
+[api]
+schemas = ["public"]
+
+[auth]
+# Editors are created by an administrator (see README). Nobody can sign up from
+# the public site. Mirror this in the hosted project: Authentication > Providers.
+enable_signup = false
+
+# Both functions authenticate callers themselves: the scheduler sends the
+# x-cron-secret header (no JWT), editors send their Supabase session token,
+# which is checked against public.admin_users.
+[functions.ingest]
+verify_jwt = false
+
+[functions.generate-briefing]
+verify_jwt = false

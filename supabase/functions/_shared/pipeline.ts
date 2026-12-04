@@ -160,7 +160,7 @@ async function fetchSource(db: Db, run: RunRow, source: SourceRow, ctx: { now: D
     }).eq("id", source.id);
     await bump(db, run.id, { sources_attempted: 1, items_fetched: items.length, items_new: inserted, advisories_upserted: advisories });
     await log(db, { runId: run.id, sourceId: source.id, stage: "fetch",
-      message: `${source.name}: ${items.length} items, ${inserted} new, ${advisories} advisories upserted.` });
+      message: `Fetched ${items.length} items: ${inserted} new, ${advisories} advisories upserted.` });
   } catch (err) {
     const message = (err as Error).message ?? String(err);
     await db.from("sources").update({
@@ -168,7 +168,7 @@ async function fetchSource(db: Db, run: RunRow, source: SourceRow, ctx: { now: D
     }).eq("id", source.id);
     await bump(db, run.id, { sources_attempted: 1, sources_failed: 1 });
     await log(db, { runId: run.id, sourceId: source.id, stage: "fetch", level: "error",
-      message: `${source.name}: fetch failed — ${message}`, details: { configuration: err instanceof ConfigError } });
+      message: `Fetch failed: ${message}`, details: { configuration: err instanceof ConfigError } });
   }
 }
 
