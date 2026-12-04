@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Test fixture with fictional organisations. Not real incidents. -->
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/">
+<channel>
+  <title>Fixture Security News</title>
+  <link>https://fixture.example</link>
+  <item>
+    <title>Northwind Health confirms ransomware attack disrupted clinics</title>
+    <link>https://fixture.example/northwind-ransomware?utm_source=rss&amp;utm_medium=feed</link>
+    <guid isPermaLink="false">fx-1</guid>
+    <pubDate>Wed, 02 Dec 2026 09:15:00 +0000</pubDate>
+    <dc:creator><![CDATA[Fixture Reporter]]></dc:creator>
+    <description><![CDATA[<p>Northwind Health said a <strong>ransomware</strong> attack forced it to take systems offline &amp; divert ambulances.</p>]]></description>
+    <content:encoded><![CDATA[<p>Northwind Health, a fictional hospital operator, confirmed on 1 December that a ransomware attack disrupted clinics.</p><script>alert(1)</script>]]></content:encoded>
+  </item>
+  <item>
+    <title>Contoso Bank fined over old compliance failures</title>
+    <link>https://fixture.example/contoso-fine</link>
+    <guid>fx-2</guid>
+    <pubDate>Wed, 02 Dec 2026 08:00:00 +0000</pubDate>
+    <description>Regulators fined Contoso Bank for record-keeping lapses.</description>
+  </item>
+  <item>
+    <title>Hackers claim breach of Fabrikam Logistics, leak shipment data</title>
+    <link>https://fixture.example/fabrikam-claim</link>
+    <guid>fx-3</guid>
+    <pubDate>Tue, 01 Dec 2026 17:30:00 +0000</pubDate>
+    <description>A group calling itself DemoGroup claims it stole data from Fabrikam Logistics.</description>
+  </item>
+  <item>
+    <title>Critical zero-day CVE-2026-99999 exploited in widgets</title>
+    <link>https://fixture.example/widget-zero-day</link>
+    <guid>fx-4</guid>
+    <pubDate>Tue, 01 Dec 2026 12:00:00 +0000</pubDate>
+    <description>Attackers are exploiting CVE-2026-99999 in ExampleSoft Widgets.</description>
+  </item>
+</channel>
+</rss>

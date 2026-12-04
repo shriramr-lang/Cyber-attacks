@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Test fixture with fictional organisations. Not real incidents. -->
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Fixture Atom Feed</title>
+  <entry>
+    <title type="html">Northwind Health says 120,000 patients affected by ransomware data theft</title>
+    <link rel="alternate" href="https://other.example/2026/12/03/northwind-update"/>
+    <link rel="replies" href="https://other.example/comments/1"/>
+    <id>tag:other.example,2026:northwind-update</id>
+    <published>2026-12-03T10:00:00Z</published>
+    <updated>2026-12-03T11:00:00Z</updated>
+    <author><name>Atom Writer</name></author>
+    <summary type="html">&lt;p&gt;Northwind Health now says data on 120,000 patients was stolen in the ransomware attack.&lt;/p&gt;</summary>
+  </entry>
+</feed>
