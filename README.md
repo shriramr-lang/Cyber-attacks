@@ -121,6 +121,27 @@ No secret key is ever sent to the browser. Without the Supabase variables, the s
 3. Review **Review queue** and publish what the sources support.
 4. Enable the optional sources (SEC EDGAR 8-K, ransomware.live) once you have decided on your policy. Leak-site claims are always "alleged" and always reviewed.
 
+### 7. Backfilling earlier reports (optional)
+
+The daily run reads only each feed's newest items, so a new database starts with recent reporting only. A one-off backfill reads further back. Start it from the SQL editor, one source at a time:
+
+```sql
+select net.http_post(
+  url := (select decrypted_secret from vault.decrypted_secrets where name = 'project_url') || '/functions/v1/ingest',
+  headers := jsonb_build_object('Content-Type', 'application/json',
+    'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret')),
+  body := '{"sources": ["securityweek"], "backfill": {"max_age_days": 90}}'::jsonb,
+  timeout_milliseconds := 30000
+);
+```
+
+- Feeds with `paging` in their source config (WordPress `?paged=N`, Blogger) are read page by page. Reading stops at the first page that is entirely older than `max_age_days` (1–730), after `max_pages` pages (default 30, at most 100), or before the run's time budget runs out. To continue further back, run again with `"start_page"` set to the next page.
+- Other feeds only serve their latest items; a backfill just reads those with the wider window.
+- CISA KEV, NVD and SEC EDGAR use `max_age_days` as their lookback. NVD allows at most 120 days.
+- Backfilled reports go through the normal pipeline: prefilter, extraction, deduplication and review rules. Every relevant report is sent to Claude, so a large backfill has a real cost. Check how many reports are waiting (`select status, count(*) from source_items group by 1`) before you set `ANTHROPIC_API_KEY` or start the run.
+- Reports fetched while `ANTHROPIC_API_KEY` is not set wait as "needs LLM". Once the key is set, the hourly watchdog starts processing them, oldest first.
+- Records reported more than 7 days before an edition never appear in the Daily Briefing.
+
 ### Demo mode
 
 `NEXT_PUBLIC_DEMO_MODE=1` builds a demonstration of the site that needs no Supabase project. It is for showing the design and features only.
@@ -150,7 +171,7 @@ Never set it on the real site. The flag is off unless it is exactly `1`.
    - Everything else goes to the review queue.
    - A database trigger prevents publishing any incident without a linked source.
 5. **Log.** Each run records counters, a summary and per-source logs, all visible in `/admin`.
-6. **Briefing.** After a run, the Daily Briefing is drafted from newly published records. An editor reviews it before publishing, unless `BRIEFING_AUTO_PUBLISH=true`.
+6. **Briefing.** After a run, the Daily Briefing is drafted from newly published records reported in the past week. An editor reviews it before publishing, unless `BRIEFING_AUTO_PUBLISH=true`.
 
 The public pages also explain the methodology at `/methodology` and list sources at `/sources`.
 

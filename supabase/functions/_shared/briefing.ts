@@ -170,11 +170,13 @@ export async function generateBriefing(
 
   const since = new Date(new Date(`${editionDate}T23:59:59Z`).getTime() - 36 * 3_600_000).toISOString();
   const dayBefore = new Date(new Date(`${editionDate}T00:00:00Z`).getTime() - 86_400_000).toISOString().slice(0, 10);
+  // Newly stored records reported long ago (e.g. from an archive backfill) are not news.
+  const weekBefore = new Date(new Date(`${editionDate}T00:00:00Z`).getTime() - 7 * 86_400_000).toISOString().slice(0, 10);
   const recent = must(await db.from("incident_feed").select(
     "id,public_id,slug,organisation_name,country_name,industry_name,category,description,reported_date,attack_date," +
       "threat_actor_name,attribution_basis,affected_count,financial_impact_usd,data_compromised,severity,verification_status," +
       "incident_status,source_count,created_at",
-  ).or(`created_at.gte.${since},reported_date.gte.${dayBefore}`).lte("reported_date", editionDate).limit(200), "load briefing candidates") as unknown as Candidate[];
+  ).or(`created_at.gte.${since},reported_date.gte.${dayBefore}`).lte("reported_date", editionDate).gte("reported_date", weekBefore).limit(200), "load briefing candidates") as unknown as Candidate[];
 
   if (!recent.length) return { status: "skipped", message: `No newly published incidents for ${editionDate}; no briefing generated.` };
   const top = [...recent].sort((a, b) => score(b) - score(a)).slice(0, 6);

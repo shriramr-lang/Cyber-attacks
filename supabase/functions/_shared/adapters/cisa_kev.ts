@@ -19,7 +19,7 @@ export const cisaKevAdapter: Adapter = async (source, ctx) => {
   const url = source.feed_url ?? "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json";
   const res = await fetchWithRetry(url, { headers: { "User-Agent": ctx.userAgent, Accept: "application/json" } });
   const data = (await res.json()) as { vulnerabilities?: KevEntry[] };
-  const lookback = Number(source.config?.lookback_days ?? 30);
+  const lookback = ctx.backfill?.maxAgeDays ?? Number(source.config?.lookback_days ?? 30);
   const cutoff = new Date(ctx.now.getTime() - lookback * 86_400_000).toISOString().slice(0, 10);
 
   return (data.vulnerabilities ?? [])

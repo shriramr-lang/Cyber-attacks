@@ -27,7 +27,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export const sec8kAdapter: Adapter = async (source, ctx) => {
   const ua = env.secUserAgent();
   if (!ua) throw new ConfigError("SEC_USER_AGENT is not set. Set it to e.g. 'Cyberattacks.fyi contact@yourdomain' before enabling this source.");
-  const lookback = Number(source.config?.lookback_days ?? 3);
+  const lookback = ctx.backfill?.maxAgeDays ?? Number(source.config?.lookback_days ?? 3);
   const start = new Date(ctx.now.getTime() - lookback * 86_400_000).toISOString().slice(0, 10);
   const end = ctx.now.toISOString().slice(0, 10);
   const search = new URL(source.feed_url ?? "https://efts.sec.gov/LATEST/search-index");
@@ -41,7 +41,7 @@ export const sec8kAdapter: Adapter = async (source, ctx) => {
   const data = (await res.json()) as { hits?: { hits?: EftsHit[] } };
   const items: FetchedItem[] = [];
 
-  for (const hit of (data.hits?.hits ?? []).slice(0, Number(source.config?.max_items ?? 25))) {
+  for (const hit of (data.hits?.hits ?? []).slice(0, ctx.backfill ? 100 : Number(source.config?.max_items ?? 25))) {
     const s = hit._source;
     const [adshFromId, filename] = hit._id.split(":");
     const adsh = s.adsh ?? adshFromId;

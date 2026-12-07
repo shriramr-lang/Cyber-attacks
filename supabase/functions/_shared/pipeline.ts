@@ -17,7 +17,7 @@ import { type IncidentDraft, log, storeIncident, type StoreContext, upsertAdviso
 import { type Db, must } from "./supabase.ts";
 import { ATTACK_CLASSIFICATIONS, VERIFICATION_BY_CLASSIFICATION } from "./taxonomy.ts";
 import { isoDate } from "./text.ts";
-import type { FetchedItem, SourceRow, StructuredIncident } from "./types.ts";
+import type { AdapterContext, Backfill, FetchedItem, SourceRow, StructuredIncident } from "./types.ts";
 
 export type Extractor = (items: ExtractionInput[]) => Promise<{ results: Map<string, ExtractionResult>; info: LlmCallInfo }>;
 
@@ -52,6 +52,8 @@ export interface PipelineOptions {
   requestContinuation?: (runId: string) => Promise<boolean>;
   now?: Date;
   generateBriefingOnFinish?: boolean;
+  /** One-off archive backfill for this run's fetch stage. */
+  backfill?: Backfill;
 }
 
 const RUN_COLUMNS =
@@ -133,20 +135,26 @@ export async function fetchStage(db: Db, run: RunRow, opts: PipelineOptions) {
   const now = opts.now ?? new Date();
   const userAgent = env.fetchUserAgent();
   await log(db, { runId: run.id, stage: "fetch", message: `Fetching ${sources.length} enabled sources.` });
+  if (opts.backfill) {
+    const { maxAgeDays, startPage, maxPages } = opts.backfill;
+    await log(db, { runId: run.id, stage: "fetch",
+      message: `Archive backfill: reports up to ${maxAgeDays} days old, archive pages ${startPage}–${startPage + maxPages - 1}.` });
+  }
+  const ctx: AdapterContext = { now, userAgent, backfill: opts.backfill, deadline: opts.deadline };
 
   // Limited parallelism; each source is isolated.
   const queue = [...sources];
   const workers = Array.from({ length: Math.min(4, queue.length) }, async () => {
     while (queue.length) {
       const source = queue.shift()!;
-      await fetchSource(db, run, source, { now, userAgent });
+      await fetchSource(db, run, source, ctx);
     }
   });
   await Promise.all(workers);
   await bump(db, run.id, {}, "process");
 }
 
-async function fetchSource(db: Db, run: RunRow, source: SourceRow, ctx: { now: Date; userAgent: string }) {
+async function fetchSource(db: Db, run: RunRow, source: SourceRow, ctx: AdapterContext) {
   const adapter = ADAPTERS[source.adapter];
   const startedAt = new Date().toISOString();
   await db.from("sources").update({ last_fetch_at: startedAt }).eq("id", source.id);

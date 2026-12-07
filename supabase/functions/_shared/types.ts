@@ -63,9 +63,25 @@ export interface FetchedItem {
   structured?: StructuredIncident;
 }
 
+/**
+ * One-off archive backfill requested for a run (never set by the daily schedule).
+ * Feeds with a `paging` config are read page by page back to `maxAgeDays`;
+ * KEV and NVD use `maxAgeDays` as their lookback.
+ */
+export interface Backfill {
+  maxAgeDays: number;
+  /** First archive page to read (1 = the feed's front page). */
+  startPage: number;
+  /** Most pages to read per feed in this run. */
+  maxPages: number;
+}
+
 export interface AdapterContext {
   now: Date;
   userAgent: string;
+  backfill?: Backfill;
+  /** Epoch ms after which adapters should stop starting new requests. */
+  deadline?: number;
 }
 
 export type Adapter = (source: SourceRow, ctx: AdapterContext) => Promise<FetchedItem[]>;
