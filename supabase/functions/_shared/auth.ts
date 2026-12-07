@@ -15,10 +15,32 @@ function timingSafeEqual(a: string, b: string) {
   return diff === 0;
 }
 
+let vaultSecret: string | undefined;
+
+/**
+ * The scheduler's shared secret: the CRON_SECRET function secret if set,
+ * otherwise the value generated in Supabase Vault (read through a
+ * service-role-only RPC, see migration 20261207000100_cron_secret.sql).
+ */
+export async function cronSecret(db: Db): Promise<string | null> {
+  const fromEnv = env.cronSecret();
+  if (fromEnv) return fromEnv;
+  if (vaultSecret) return vaultSecret;
+  const { data, error } = await db.rpc("pipeline_cron_secret");
+  if (error) {
+    console.error("Could not read the cron secret from Vault:", error.message);
+    return null;
+  }
+  if (typeof data === "string" && data.length >= 16) vaultSecret = data;
+  return vaultSecret ?? null;
+}
+
 export async function authorize(req: Request, db: Db): Promise<Caller | null> {
-  const secret = env.cronSecret();
   const provided = req.headers.get("x-cron-secret");
-  if (secret && secret.length >= 16 && provided && timingSafeEqual(provided, secret)) return { kind: "cron" };
+  if (provided) {
+    const secret = await cronSecret(db);
+    if (secret && secret.length >= 16 && timingSafeEqual(provided, secret)) return { kind: "cron" };
+  }
 
   const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
   if (!token) return null;

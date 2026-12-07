@@ -548,7 +548,7 @@ export async function executeRun(db: Db, runId: string, opts: PipelineOptions): 
             await log(db, { runId, stage: "extract", message: `Time budget reached; continuing in a new invocation (#${run.continuations + 1}).` });
             return { done: false };
           }
-          await log(db, { runId, stage: "extract", level: "warn", message: "Could not start a continuation (is CRON_SECRET set?)." });
+          await log(db, { runId, stage: "extract", level: "warn", message: "Could not start a continuation (check the cron_secret in Vault or CRON_SECRET)." });
         }
         const f = await finalizeRun(db, run, opts, "remaining reports will be processed in the next run");
         return { done: true, ...f };

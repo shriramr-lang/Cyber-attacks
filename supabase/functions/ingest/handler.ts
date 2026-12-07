@@ -2,17 +2,17 @@
 //   body: { trigger?: "cron"|"manual"|"continuation", mode?: "resume", run_id?: string,
 //           sources?: string[] (slugs), wait?: boolean }
 // Auth: x-cron-secret header (scheduler) or an administrator's JWT.
-import { authorize } from "../_shared/auth.ts";
+import { authorize, cronSecret } from "../_shared/auth.ts";
 import { env } from "../_shared/env.ts";
 import { corsHeaders, json } from "../_shared/http.ts";
 import { activeRun, createRun, executeRun, isAlive, loadRun, reapStaleRuns } from "../_shared/pipeline.ts";
 import { log } from "../_shared/store.ts";
-import { serviceClient } from "../_shared/supabase.ts";
+import { type Db, serviceClient } from "../_shared/supabase.ts";
 import { runInBackground } from "../_shared/runtime.ts";
 
-async function requestContinuation(runId: string): Promise<boolean> {
+async function requestContinuation(db: Db, runId: string): Promise<boolean> {
   const base = env.functionsBaseUrl();
-  const secret = env.cronSecret();
+  const secret = await cronSecret(db);
   if (!base || !secret) return false;
   try {
     const res = await fetch(`${base}/ingest`, {
@@ -73,7 +73,7 @@ export async function handler(req: Request): Promise<Response> {
   const work = executeRun(db, runId, {
     deadline,
     sourceSlugs: Array.isArray(body.sources) ? body.sources.filter((s) => typeof s === "string") : undefined,
-    requestContinuation,
+    requestContinuation: (id) => requestContinuation(db, id),
   });
 
   if (body.wait) {

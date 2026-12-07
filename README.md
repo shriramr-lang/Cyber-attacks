@@ -47,32 +47,33 @@ The migrations create the following:
 
 The schedule needs the `pg_cron` and `pg_net` extensions, which every hosted Supabase project has.
 
-### 2. Vault secrets for the scheduler
+### 2. Project URL for the scheduler
 
 Run this in the SQL editor:
 
 ```sql
 select vault.create_secret('https://<project-ref>.supabase.co', 'project_url');
-select vault.create_secret('<long random string, 32+ chars>', 'cron_secret');
 ```
 
-The scheduler uses these to call the `ingest` function every day at 05:17 UTC. An hourly watchdog resumes a run if its continuation chain breaks.
+The scheduler uses it to call the `ingest` function every day at 05:17 UTC. An hourly watchdog resumes a run if its continuation chain breaks.
+
+The scheduler's shared secret (`cron_secret`) is generated in Vault by the migrations. The functions read it from there, so you never create or copy it.
 
 ### 3. Edge Function secrets and deployment
 
 ```bash
-supabase secrets set CRON_SECRET='<same value as the cron_secret above>'
 supabase secrets set ANTHROPIC_API_KEY='<your key>'
 supabase functions deploy ingest
 supabase functions deploy generate-briefing
 ```
 
-`SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are injected by Supabase automatically. `supabase/config.toml` turns off gateway JWT verification for both functions, because each one authenticates its callers itself: either the cron secret or a signed-in editor's token.
+`SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are injected by Supabase automatically. `supabase/config.toml` turns off gateway JWT verification for both functions, because each one authenticates its callers itself: either the cron secret from Vault or a signed-in editor's token.
 
 Optional secrets:
 
 | Secret | Purpose |
 | --- | --- |
+| `CRON_SECRET` | Not needed: the functions read the secret from Vault. If you set it, it must equal the Vault value. |
 | `LLM_MODEL` | Claude model used for extraction, duplicate checks and briefings. The default is set in `supabase/functions/_shared/env.ts`. |
 | `LLM_EFFORT` | `low` / `medium` (default) / `high`. |
 | `AUTO_PUBLISH_MIN_CONFIDENCE` | Minimum extraction confidence before auto-publishing (default `0.75`). |
