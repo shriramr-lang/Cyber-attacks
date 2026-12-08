@@ -156,3 +156,51 @@ Deno.test({ name: "pipeline ingests, deduplicates, queues and publishes", ignore
     await server.shutdown();
   }
 });
+
+Deno.test({ name: "an account-level API error stops the run and keeps reports queued", ignore: !enabled, sanitizeResources: false, sanitizeOps: false }, async () => {
+  const fixtures = new URL("./fixtures/", import.meta.url);
+  const server = Deno.serve({ port: 0, onListen: () => {} }, async (req) => {
+    try {
+      return new Response(await Deno.readTextFile(new URL(new URL(req.url).pathname.slice(1), fixtures)), { headers: { "Content-Type": "application/xml" } });
+    } catch {
+      return new Response("not found", { status: 404 });
+    }
+  });
+  const base = `http://127.0.0.1:${server.addr.port}`;
+  const db = serviceClient();
+  let calls = 0;
+  // Shaped like the Anthropic SDK's error for an account without credits.
+  const noCredits = () => {
+    calls++;
+    return Promise.reject(Object.assign(new Error(
+      '400 {"type":"error","error":{"type":"invalid_request_error","message":"Your credit balance is too low to access the Anthropic API."}}',
+    ), { status: 400 }));
+  };
+
+  try {
+    await cleanupFixtures(db);
+    const ins = await db.from("sources").insert({
+      slug: "test-fixture-a", name: "Fixture News", homepage_url: base, feed_url: `${base}/feed-a.xml`, source_type: "publication",
+      integration_method: "rss", adapter: "rss", reliability: "high", auto_publish: true, config: { max_age_days: 3650 },
+    }).select("id").single();
+    assertEquals(ins.error, null);
+
+    const run = await createRun(db, "test", null);
+    const result = await executeRun(db, run.id, {
+      deadline: Date.now() + 60_000, sourceSlugs: ["test-fixture-a"], extractor: noCredits, adjudicate: null, generateBriefingOnFinish: false,
+    });
+    assertEquals(result.status, "partial");
+    assert(result.summary?.includes("Claude API refused the account"));
+    assertEquals(calls, 1, "stops after the first refused call instead of trying every batch");
+
+    const items = (await db.from("source_items").select("status,attempts,error").eq("source_id", ins.data!.id).neq("status", "skipped")).data!;
+    assert(items.length > 0);
+    for (const it of items) assertEquals(it, { status: "pending", attempts: 0, error: null });
+
+    const logs = (await db.from("ingestion_logs").select("level,message").eq("run_id", run.id).eq("level", "error")).data!;
+    assert(logs.some((l: { message: string }) => l.message.includes("credit balance is too low")));
+  } finally {
+    await cleanupFixtures(db);
+    await server.shutdown();
+  }
+});

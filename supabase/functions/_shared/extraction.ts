@@ -250,6 +250,20 @@ export function sanitizeResult(raw: unknown, now = today()): ExtractionResult | 
 // ---------------------------------------------------------------------------
 export class ModelRefusalError extends Error {}
 
+/**
+ * The Claude API turned the account away (no credits, invalid key, no access).
+ * Every request fails the same way, so the run stops instead of using up each
+ * report's retries.
+ */
+export class LlmUnavailableError extends Error {}
+
+/** Returns the error message when `err` is an account-level API error, else null. */
+export function accountLevelError(err: unknown): string | null {
+  const e = err as { status?: number; message?: string } | null;
+  const message = e?.message ?? String(err);
+  return e?.status === 401 || e?.status === 403 || /credit balance is too low/i.test(message) ? message : null;
+}
+
 let client: InstanceType<typeof Anthropic> | null = null;
 function anthropic() {
   const apiKey = env.anthropicApiKey();

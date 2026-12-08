@@ -10,7 +10,8 @@ import { ADAPTERS } from "./adapters/index.ts";
 import { generateBriefing } from "./briefing.ts";
 import { env, llmEnabled } from "./env.ts";
 import {
-  adjudicateDuplicate, type ExtractionInput, type ExtractionResult, extractBatch, type LlmCallInfo, ModelRefusalError,
+  accountLevelError, adjudicateDuplicate, type ExtractionInput, type ExtractionResult, extractBatch, type LlmCallInfo,
+  LlmUnavailableError, ModelRefusalError,
 } from "./extraction.ts";
 import { ConfigError } from "./http.ts";
 import { type IncidentDraft, log, storeIncident, type StoreContext, upsertAdvisory } from "./store.ts";
@@ -321,6 +322,14 @@ async function failItem(db: Db, item: ClaimedItem, message: string, permanent: b
   return final;
 }
 
+/** Puts claimed reports back in the queue without using up an attempt. */
+async function restoreItems(db: Db, items: ClaimedItem[]) {
+  for (const it of items) {
+    await db.from("source_items").update({ status: "pending", attempts: Math.max(0, it.attempts - 1), claimed_at: null, error: null })
+      .eq("id", it.id);
+  }
+}
+
 async function releaseRetries(db: Db, retryLater: Set<string>) {
   const ids = [...retryLater];
   for (let i = 0; i < ids.length; i += 100) {
@@ -378,6 +387,7 @@ export async function processStage(db: Db, run: RunRow, opts: PipelineOptions): 
     const failures = new Map<string, { message: string; permanent: boolean }>();
     let llmCalls = 0;
     let model: string | null = null;
+    let unavailable: string | null = null;
 
     if (needsLlm.length && !extractor) {
       for (const it of needsLlm) await db.from("source_items").update({ status: "needs_llm" }).eq("id", it.id);
@@ -400,10 +410,20 @@ export async function processStage(db: Db, run: RunRow, opts: PipelineOptions): 
           for (const [id, r] of results) extracted.set(id, r);
           for (const it of batch) if (!results.has(it.id)) failures.set(it.id, { message: "No result returned for this report", permanent: false });
         } catch (err) {
+          const account = accountLevelError(err);
+          if (account) {
+            unavailable ??= account;
+            return;
+          }
           const refusal = err instanceof ModelRefusalError;
           for (const it of batch) failures.set(it.id, { message: (err as Error).message, permanent: refusal });
         }
       });
+    }
+    if (unavailable) {
+      await restoreItems(db, claimed);
+      await bump(db, run.id, { llm_calls: llmCalls });
+      throw new LlmUnavailableError(unavailable);
     }
 
     const delta: Counters = { llm_calls: llmCalls };
@@ -477,6 +497,12 @@ export async function processStage(db: Db, run: RunRow, opts: PipelineOptions): 
         });
         inc("items_processed");
       } catch (err) {
+        const account = accountLevelError(err); // e.g. duplicate adjudication after credits ran out
+        if (account) {
+          await restoreItems(db, claimed.slice(claimed.indexOf(item)));
+          await bump(db, run.id, delta);
+          throw new LlmUnavailableError(account);
+        }
         if (await failItem(db, item, (err as Error).message, false, retryLater)) inc("items_failed");
         await log(db, { runId: run.id, sourceId: item.source_id, stage: "store", level: "error",
           message: `Storing "${item.title.slice(0, 120)}" failed: ${(err as Error).message}` });
@@ -546,7 +572,17 @@ export async function executeRun(db: Db, runId: string, opts: PipelineOptions): 
       run = await loadRun(db, runId);
     }
     if (run.stage === "process") {
-      const done = await processStage(db, run, opts);
+      let done: boolean;
+      try {
+        done = await processStage(db, run, opts);
+      } catch (err) {
+        if (!(err instanceof LlmUnavailableError)) throw err;
+        await log(db, { runId, stage: "extract", level: "error",
+          message: `The Claude API refused the request, so processing stopped: ${err.message.slice(0, 600)}` });
+        const f = await finalizeRun(db, await loadRun(db, runId), opts,
+          "processing stopped: the Claude API refused the account (check the API key and credit balance); reports stay queued");
+        return { done: true, ...f };
+      }
       if (!done) {
         run = await loadRun(db, runId);
         if (run.continuations < env.maxContinuations() && opts.requestContinuation) {
