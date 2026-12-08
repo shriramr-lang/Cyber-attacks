@@ -250,6 +250,9 @@ export function sanitizeResult(raw: unknown, now = today()): ExtractionResult | 
 // ---------------------------------------------------------------------------
 export class ModelRefusalError extends Error {}
 
+/** Recorded as llm_model for reports extracted by the scheduled Claude task (see agent-brief.ts). */
+export const AGENT_EXTRACTOR = "claude-scheduled-task";
+
 /**
  * The Claude API turned the account away (no credits, invalid key, no access).
  * Every request fails the same way, so the run stops instead of using up each

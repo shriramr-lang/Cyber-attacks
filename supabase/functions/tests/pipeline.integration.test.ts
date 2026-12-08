@@ -9,6 +9,7 @@ import { createClient } from "../_shared/deps.ts";
 import type { ExtractionInput, ExtractionResult } from "../_shared/extraction.ts";
 import { sanitizeResult } from "../_shared/extraction.ts";
 import { createRun, executeRun } from "../_shared/pipeline.ts";
+import { AGENT_EXTRACTOR } from "../_shared/extraction.ts";
 import { serviceClient } from "../_shared/supabase.ts";
 
 const enabled = Deno.env.get("INTEGRATION") === "1";
@@ -199,6 +200,124 @@ Deno.test({ name: "an account-level API error stops the run and keeps reports qu
 
     const logs = (await db.from("ingestion_logs").select("level,message").eq("run_id", run.id).eq("level", "error")).data!;
     assert(logs.some((l: { message: string }) => l.message.includes("credit balance is too low")));
+  } finally {
+    await cleanupFixtures(db);
+    await server.shutdown();
+  }
+});
+
+// What the scheduled Claude task does through agent.submit(): park a result on each report.
+async function submitLikeTheTask(db: ReturnType<typeof serviceClient>, sourceId: string, only?: (url: string) => boolean) {
+  const items = (await db.from("source_items").select("id,url,title,published_at,body_text").eq("source_id", sourceId)
+    .in("status", ["pending", "needs_llm"])).data! as { id: string; url: string; title: string; published_at: string | null; body_text: string | null }[];
+  const chosen = items.filter((i) => !only || only(i.url));
+  const { results } = await mockExtractor(chosen.map((i) => ({
+    id: i.id, title: i.title, publication: "Fixture News", publishedAt: i.published_at, url: i.url, text: i.body_text ?? "",
+  })));
+  for (const [id, result] of results) {
+    const { dropped: _dropped, ...raw } = result;
+    const upd = await db.from("source_items").update({ extraction: { agent: raw, submitted_at: new Date().toISOString() }, status: "pending" }).eq("id", id);
+    assertEquals(upd.error, null);
+  }
+  return chosen;
+}
+
+async function fixtureServer() {
+  const fixtures = new URL("./fixtures/", import.meta.url);
+  return Deno.serve({ port: 0, onListen: () => {} }, async (req) => {
+    try {
+      return new Response(await Deno.readTextFile(new URL(new URL(req.url).pathname.slice(1), fixtures)), { headers: { "Content-Type": "application/xml" } });
+    } catch {
+      return new Response("not found", { status: 404 });
+    }
+  });
+}
+
+Deno.test({ name: "reports extracted by the scheduled task are stored without an API key", ignore: !enabled, sanitizeResources: false, sanitizeOps: false }, async () => {
+  const server = await fixtureServer();
+  const base = `http://127.0.0.1:${server.addr.port}`;
+  const db = serviceClient();
+  try {
+    await cleanupFixtures(db);
+    const ins = await db.from("sources").insert({
+      slug: "test-fixture-a", name: "Fixture News", homepage_url: base, feed_url: `${base}/feed-a.xml`, source_type: "publication",
+      integration_method: "rss", adapter: "rss", reliability: "high", auto_publish: true, config: { max_age_days: 3650 },
+    }).select("id").single();
+    assertEquals(ins.error, null);
+    const sourceId = ins.data!.id;
+
+    // 1. The daily run fetches; with no extractor the reports wait.
+    const run1 = await createRun(db, "test", null);
+    await executeRun(db, run1.id, { deadline: Date.now() + 60_000, sourceSlugs: ["test-fixture-a"], extractor: null, adjudicate: null, generateBriefingOnFinish: false });
+    const waiting = (await db.from("source_items").select("status").eq("source_id", sourceId).neq("status", "skipped")).data!;
+    assertEquals(waiting.map((w: { status: string }) => w.status), ["needs_llm", "needs_llm", "needs_llm"]);
+
+    // 2. The task submits results; one of them is malformed.
+    const submitted = await submitLikeTheTask(db, sourceId);
+    assertEquals(submitted.length, 3);
+    const zeroDay = submitted.find((i) => i.url.includes("widget-zero-day"))!;
+    await db.from("source_items").update({ extraction: { agent: { classification: "bogus", incidents: [] } } }).eq("id", zeroDay.id);
+
+    // 3. A processing run stores them, still without an API extractor.
+    const run2 = await createRun(db, "test", null, "process");
+    const result = await executeRun(db, run2.id, { deadline: Date.now() + 60_000, extractor: null, adjudicate: null, generateBriefingOnFinish: false });
+    assertEquals(result.status, "partial", "the malformed result counts as a failed report");
+
+    const org = (await db.from("organisations").select("id").eq("normalized_name", "northwind health")).data!;
+    assertEquals(org.length, 1);
+    const incident = (await db.from("incidents").select("publication_status,verification_status").eq("organisation_id", org[0].id).single()).data!;
+    assertEquals(incident, { publication_status: "published", verification_status: "confirmed" });
+
+    const items = (await db.from("source_items").select("url,status,llm_model,extraction,body_text").eq("source_id", sourceId).neq("status", "skipped")).data!;
+    for (const it of items) {
+      if (it.url.includes("widget-zero-day")) {
+        assertEquals(it.status, "failed");
+        assertEquals(it.extraction, null, "a retry asks the task again");
+      } else {
+        assertEquals(it.status, "processed");
+        assertEquals(it.llm_model, AGENT_EXTRACTOR);
+        assertEquals(it.body_text, null);
+      }
+    }
+    const run2Row = (await db.from("ingestion_runs").select("items_processed,items_failed,llm_calls").eq("id", run2.id).single()).data!;
+    assertEquals(run2Row, { items_processed: 2, items_failed: 1, llm_calls: 0 });
+  } finally {
+    await cleanupFixtures(db);
+    await server.shutdown();
+  }
+});
+
+Deno.test({ name: "a refused API key does not hold back results from the scheduled task", ignore: !enabled, sanitizeResources: false, sanitizeOps: false }, async () => {
+  const server = await fixtureServer();
+  const base = `http://127.0.0.1:${server.addr.port}`;
+  const db = serviceClient();
+  let calls = 0;
+  const noCredits = () => {
+    calls++;
+    return Promise.reject(Object.assign(new Error("400 Your credit balance is too low to access the Anthropic API."), { status: 400 }));
+  };
+  try {
+    await cleanupFixtures(db);
+    const ins = await db.from("sources").insert({
+      slug: "test-fixture-a", name: "Fixture News", homepage_url: base, feed_url: `${base}/feed-a.xml`, source_type: "publication",
+      integration_method: "rss", adapter: "rss", reliability: "high", auto_publish: true, config: { max_age_days: 3650 },
+    }).select("id").single();
+    const sourceId = ins.data!.id;
+    const run1 = await createRun(db, "test", null);
+    await executeRun(db, run1.id, { deadline: Date.now() + 60_000, sourceSlugs: ["test-fixture-a"], extractor: null, adjudicate: null, generateBriefingOnFinish: false });
+    await submitLikeTheTask(db, sourceId, (url) => url.includes("northwind"));
+
+    const run2 = await createRun(db, "test", null, "process");
+    const result = await executeRun(db, run2.id, { deadline: Date.now() + 60_000, extractor: noCredits, adjudicate: null, generateBriefingOnFinish: false });
+    assertEquals(result.status, "partial");
+    assert(result.summary?.includes("Claude API refused the account"));
+    assertEquals(calls, 1);
+
+    const items = (await db.from("source_items").select("url,status,attempts").eq("source_id", sourceId).neq("status", "skipped")).data!;
+    for (const it of items) {
+      if (it.url.includes("northwind")) assertEquals(it.status, "processed");
+      else assertEquals({ status: it.status, attempts: it.attempts }, { status: "pending", attempts: 0 });
+    }
   } finally {
     await cleanupFixtures(db);
     await server.shutdown();

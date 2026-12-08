@@ -5,13 +5,17 @@
 //   process   -> pending reports are classified/extracted (Claude), then
 //                deduplicated and stored. Runs in time-boxed slices; when the
 //                time budget is spent the function re-invokes itself.
+//                Extraction comes from the Claude API when ANTHROPIC_API_KEY is
+//                set, or is submitted beforehand by the scheduled Claude task
+//                (supabase/migrations/*_agent_extraction.sql); both are
+//                validated the same way before anything is stored.
 //   finalize  -> run status/summary, source health, daily briefing.
 import { ADAPTERS } from "./adapters/index.ts";
 import { generateBriefing } from "./briefing.ts";
 import { env, llmEnabled } from "./env.ts";
 import {
-  accountLevelError, adjudicateDuplicate, type ExtractionInput, type ExtractionResult, extractBatch, type LlmCallInfo,
-  LlmUnavailableError, ModelRefusalError,
+  accountLevelError, adjudicateDuplicate, AGENT_EXTRACTOR, type ExtractionInput, type ExtractionResult, extractBatch,
+  type LlmCallInfo, LlmUnavailableError, ModelRefusalError, sanitizeResult,
 } from "./extraction.ts";
 import { ConfigError } from "./http.ts";
 import { type IncidentDraft, log, storeIncident, type StoreContext, upsertAdvisory } from "./store.ts";
@@ -244,17 +248,28 @@ interface ClaimedItem {
   body_text: string | null;
   published_at: string | null;
   attempts: number;
-  extraction: { structured?: StructuredIncident } | null;
+  /** structured: from a structured feed. agent: result submitted by the scheduled Claude task. */
+  extraction: { structured?: StructuredIncident; agent?: unknown } | null;
 }
 
-async function claimItems(db: Db, runId: string, limit: number): Promise<ClaimedItem[]> {
-  const res = await db.from("source_items")
-    .select("id,source_id,url,title,excerpt,body_text,published_at,attempts,extraction")
-    .eq("status", "pending").lt("attempts", 3)
-    // Oldest first: the original report becomes the primary source; follow-ups enrich it.
-    .order("published_at", { ascending: true, nullsFirst: false })
-    .limit(limit);
-  const items = (must(res, "load pending items") ?? []) as ClaimedItem[];
+const CLAIM_COLUMNS = "id,source_id,url,title,excerpt,body_text,published_at,attempts,extraction";
+
+async function selectPending(db: Db, limit: number, extracted: boolean): Promise<ClaimedItem[]> {
+  let q = db.from("source_items").select(CLAIM_COLUMNS).eq("status", "pending").lt("attempts", 3);
+  q = extracted ? q.not("extraction", "is", null) : q.is("extraction", null);
+  // Oldest first: the original report becomes the primary source; follow-ups enrich it.
+  const res = await q.order("published_at", { ascending: true, nullsFirst: false }).limit(limit);
+  return (must(res, "load pending items") ?? []) as ClaimedItem[];
+}
+
+/**
+ * Claims reports that are ready to store (structured, or extracted by the
+ * scheduled task) first, then, when an extractor is available, reports that
+ * still need one. Ready reports never wait behind reports the API cannot take.
+ */
+async function claimItems(db: Db, runId: string, limit: number, includeUnextracted: boolean): Promise<ClaimedItem[]> {
+  const items = await selectPending(db, limit, true);
+  if (includeUnextracted && items.length < limit) items.push(...await selectPending(db, limit - items.length, false));
   const claimed: ClaimedItem[] = [];
   for (const it of items) {
     const upd = await db.from("source_items").update({ status: "processing", attempts: it.attempts + 1, run_id: runId, claimed_at: new Date().toISOString() })
@@ -339,11 +354,16 @@ async function releaseRetries(db: Db, retryLater: Set<string>) {
 
 /** Returns true when no pending items remain. */
 export async function processStage(db: Db, run: RunRow, opts: PipelineOptions): Promise<boolean> {
-  const extractor = opts.extractor === undefined ? (llmEnabled() ? extractBatch : null) : opts.extractor;
+  let extractor = opts.extractor === undefined ? (llmEnabled() ? extractBatch : null) : opts.extractor;
   if (extractor) {
     // Reports that arrived while no LLM was configured become eligible again.
     await db.from("source_items").update({ status: "pending" }).eq("status", "needs_llm");
+  } else {
+    // Without an API extractor, reports wait for the scheduled Claude task.
+    await db.from("source_items").update({ status: "needs_llm" }).eq("status", "pending").is("extraction", null);
   }
+  /** Set when the Claude API turns the account away; the run then only stores ready reports. */
+  let refused: string | null = null;
   const countries = must(await db.from("countries").select("code"), "load countries") as { code: string }[];
   const sources = new Map((must(await db.from("sources").select("*"), "load sources") as SourceRow[]).map((s) => [s.id, s]));
   const storeCtx: StoreContext = {
@@ -378,20 +398,36 @@ export async function processStage(db: Db, run: RunRow, opts: PipelineOptions): 
 
   async function processLoop(): Promise<boolean> {
   while (Date.now() < opts.deadline - SAFETY_MS) {
-    const claimed = await claimItems(db, run.id, batchSize * concurrency);
-    if (!claimed.length) return retryLater.size === 0;
+    const claimed = await claimItems(db, run.id, batchSize * concurrency, Boolean(extractor));
+    if (!claimed.length) {
+      if (refused) throw new LlmUnavailableError(refused);
+      return retryLater.size === 0;
+    }
 
-    const structured = claimed.filter((i) => i.extraction?.structured);
-    const needsLlm = claimed.filter((i) => !i.extraction?.structured);
+    const submitted = new Set(claimed.filter((i) => !i.extraction?.structured && i.extraction?.agent !== undefined).map((i) => i.id));
+    const needsLlm = claimed.filter((i) => !i.extraction?.structured && !submitted.has(i.id));
     const extracted = new Map<string, ExtractionResult>();
     const failures = new Map<string, { message: string; permanent: boolean }>();
     let llmCalls = 0;
     let model: string | null = null;
     let unavailable: string | null = null;
 
+    // Results from the scheduled Claude task get the same validation as API output.
+    for (const item of claimed.filter((i) => submitted.has(i.id))) {
+      const raw = item.extraction!.agent;
+      const result = raw && typeof raw === "object" ? sanitizeResult({ ...raw, item_id: item.id }) : null;
+      if (result) extracted.set(item.id, result);
+      else {
+        failures.set(item.id, { message: "The submitted extraction did not validate", permanent: true });
+        // Forget it, so retrying the report from the admin asks the task again.
+        await db.from("source_items").update({ extraction: null }).eq("id", item.id);
+      }
+    }
+
     if (needsLlm.length && !extractor) {
       for (const it of needsLlm) await db.from("source_items").update({ status: "needs_llm" }).eq("id", it.id);
     } else if (needsLlm.length && extractor) {
+      const extract = extractor;
       const batches: ClaimedItem[][] = [];
       for (let i = 0; i < needsLlm.length; i += batchSize) batches.push(needsLlm.slice(i, i + batchSize));
       await mapLimit(batches, concurrency, async (batch) => {
@@ -405,7 +441,7 @@ export async function processStage(db: Db, run: RunRow, opts: PipelineOptions): 
         }));
         try {
           llmCalls++;
-          const { results, info } = await extractor(inputs);
+          const { results, info } = await extract(inputs);
           model = info.model;
           for (const [id, r] of results) extracted.set(id, r);
           for (const it of batch) if (!results.has(it.id)) failures.set(it.id, { message: "No result returned for this report", permanent: false });
@@ -421,9 +457,13 @@ export async function processStage(db: Db, run: RunRow, opts: PipelineOptions): 
       });
     }
     if (unavailable) {
-      await restoreItems(db, claimed);
-      await bump(db, run.id, { llm_calls: llmCalls });
-      throw new LlmUnavailableError(unavailable);
+      // Stop calling the API for the rest of this run, put back what it did not
+      // finish, and still store everything that is ready.
+      refused ??= unavailable;
+      extractor = null;
+      const unfinished = needsLlm.filter((it) => !extracted.has(it.id));
+      for (const it of unfinished) failures.delete(it.id);
+      await restoreItems(db, unfinished);
     }
 
     const delta: Counters = { llm_calls: llmCalls };
@@ -491,7 +531,7 @@ export async function processStage(db: Db, run: RunRow, opts: PipelineOptions): 
           status: "processed",
           classification: result.classification,
           extraction: { ...result, outcomes },
-          llm_model: model,
+          llm_model: submitted.has(item.id) ? AGENT_EXTRACTOR : model,
           body_text: null,
           error: result.dropped.length ? result.dropped.join("; ").slice(0, 1000) : null,
         });
@@ -509,11 +549,11 @@ export async function processStage(db: Db, run: RunRow, opts: PipelineOptions): 
       }
     }
     await bump(db, run.id, delta);
-    if (!extractor && !structured.length) return true; // nothing more we can do without an LLM
   }
-  // Out of time: is anything left?
-  const left = await db.from("source_items").select("id", { count: "exact", head: true }).eq("status", "pending").lt("attempts", 3);
-  return (left.count ?? 0) === 0 && retryLater.size === 0;
+  // Out of time: is anything left that this run could handle?
+  let left = db.from("source_items").select("id", { count: "exact", head: true }).eq("status", "pending").lt("attempts", 3);
+  if (!extractor) left = left.not("extraction", "is", null);
+  return ((await left).count ?? 0) === 0 && retryLater.size === 0;
   }
 }
 
@@ -542,7 +582,7 @@ export async function finalizeRun(db: Db, run: RunRow, opts: PipelineOptions, no
     n(r.advisories_upserted, "advisory", "advisories"),
   ];
   if (r.items_failed) parts.push(`${n(r.items_failed, "report")} failed`);
-  if ((awaiting.count ?? 0) > 0) parts.push(`${n(awaiting.count ?? 0, "report")} awaiting LLM configuration`);
+  if ((awaiting.count ?? 0) > 0) parts.push(`${n(awaiting.count ?? 0, "report")} waiting for extraction`);
   if (note) parts.push(note);
   const summary = parts.join(" · ");
   must(await db.from("ingestion_runs").update({
