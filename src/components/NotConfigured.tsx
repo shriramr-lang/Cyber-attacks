@@ -1,12 +1,11 @@
-/** Shown instead of data when the deployment has no Supabase connection. */
+/** Shown instead of data when the deployment has no data source. */
 export function NotConfigured({ what = "data" }: { what?: string }) {
   return (
     <div className="border border-dashed border-rule p-6 text-sm">
       <p className="label text-accent">Not configured</p>
       <p className="mt-2 max-w-xl text-muted-strong">
-        This deployment is not connected to a database yet, so no {what} can be shown. Set <code className="mono">NEXT_PUBLIC_SUPABASE_URL</code>{" "}
-        and <code className="mono">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> (see the README configuration checklist). Cyberattacks.fyi never shows
-        placeholder or sample incidents.
+        This deployment is not connected to its data yet, so no {what} can be shown. Set <code className="mono">SHEET_API_URL</code> to the
+        Google Sheet&apos;s web app URL (see sheet/README.md). Cyberattacks.fyi never shows placeholder or sample incidents.
       </p>
     </div>
   );

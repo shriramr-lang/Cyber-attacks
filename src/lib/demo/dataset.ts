@@ -12,7 +12,7 @@
 // appear after each simulated daily refresh (05:17 UTC).
 import { countryByCode } from "../countries";
 import { formatDate, formatNumber, formatUsd } from "../format";
-import type { RawIndex } from "../index-data";
+import { buildIndex, slugify, type Dataset } from "../memory/dataset";
 import { CATEGORY_LABEL, SEVERITY_RANK, industryName } from "../taxonomy";
 import type {
   Advisory,
@@ -159,8 +159,6 @@ const RUN_DURATION_MIN = 4; // ... and takes about four minutes
 
 const dayIso = (day: number) => new Date(day * DAY_MS).toISOString().slice(0, 10);
 const at = (day: number, minutes: number) => new Date(day * DAY_MS + minutes * 60_000).toISOString();
-const slugify = (s: string) =>
-  s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 const uuid = (prefix: number, n: number) =>
   `00000000-0000-4000-8${prefix.toString(16).padStart(3, "0")}-${n.toString(16).padStart(12, "0")}`;
 
@@ -556,19 +554,7 @@ function makeAdvisory(r: Rng, seq: number, day: number): Advisory {
 // ---------------------------------------------------------------------------
 // The dataset
 // ---------------------------------------------------------------------------
-export interface DemoDataset {
-  /** Newest first, like the public feed. */
-  incidents: Incident[];
-  byPublicId: Map<string, Incident>;
-  sources: Map<string, SourceLink[]>;
-  revisions: Map<string, Revision[]>;
-  searchText: Map<string, string>;
-  briefings: Briefing[];
-  advisories: Advisory[];
-  registry: PublicSource[];
-  status: SiteStatus;
-  index: RawIndex;
-}
+export type DemoDataset = Dataset;
 
 /** The most recent simulated daily refresh at or before `now`. */
 function lastRun(now: Date) {
@@ -701,14 +687,7 @@ function build(runDay: number): DemoDataset {
     first_reported_date: incidents[incidents.length - 1]?.reported_date ?? null,
   };
 
-  const index: RawIndex = {
-    generated_at: asOf,
-    columns: ["public_id", "slug", "organisation", "organisation_id", "country", "industry", "category", "reported", "attack", "severity", "verification", "affected", "financial", "actor", "added"],
-    rows: incidents.map((i) => [
-      i.public_id, i.slug, i.organisation_name, i.organisation_id, i.country_code, i.industry_slug, i.category, i.reported_date,
-      i.attack_date, i.severity, i.verification_status, i.affected_count, i.financial_impact_usd, i.threat_actor_name, i.created_at.slice(0, 10),
-    ]),
-  };
+  const index = buildIndex(incidents, asOf);
 
   return { incidents, byPublicId, sources, revisions, searchText, briefings, advisories, registry, status, index };
 }

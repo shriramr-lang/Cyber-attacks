@@ -1,5 +1,5 @@
-// Runtime configuration. Only NEXT_PUBLIC_* values are read here; every
-// secret (service role key, LLM key, cron secret) lives in Supabase.
+// Runtime configuration. Apart from whether SHEET_API_URL is set, only
+// NEXT_PUBLIC_* values are read here. No secret is ever read in this file.
 export const SITE_NAME = "Cyberattacks.fyi";
 export const SITE_TAGLINE = "A public record of cyberattacks happening around the world.";
 export const SITE_DESCRIPTION =
@@ -23,8 +23,15 @@ export const DEMO_MODE = process.env.NEXT_PUBLIC_DEMO_MODE === "1";
 /** True when the site can reach a Supabase project. */
 export const hasSupabase = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 
-/** True when the public pages have data to show (Supabase, or the demo dataset). */
-export const isConfigured = DEMO_MODE || hasSupabase;
+/**
+ * True when the public pages read the Google Sheet (sheet/Code.gs) instead of
+ * Supabase. SHEET_API_URL is server-only, so this is false in the browser;
+ * only use it in server code.
+ */
+export const hasSheet = !DEMO_MODE && Boolean(process.env.SHEET_API_URL);
+
+/** True when the public pages have data to show (the sheet, Supabase, or the demo dataset). */
+export const isConfigured = DEMO_MODE || hasSheet || hasSupabase;
 
 /** Public data is cached for this many seconds (pages and API routes). */
 export const REVALIDATE_SECONDS = 300;

@@ -1,10 +1,10 @@
-// In-memory versions of the public queries in ../data.ts, over the fictional
-// demo dataset. Only used when NEXT_PUBLIC_DEMO_MODE=1.
+// In-memory versions of the public queries in ../data.ts, over a Dataset
+// (the fictional demo data, or the published rows of the Google Sheet).
 import { PAGE_SIZE } from "../config";
 import type { AdvisoryQuery, IncidentListRow, IncidentQuery } from "../data";
 import { rangeStart } from "../index-data";
 import type { Advisory, Briefing, Incident, PublicSource, Revision, SiteStatus, SourceLink } from "../types";
-import { demoDataset } from "./dataset";
+import type { Dataset } from "./dataset";
 
 const LIST_KEYS = [
   "id", "public_id", "slug", "organisation_name", "country_code", "country_name", "industry_slug", "industry_name", "category",
@@ -23,15 +23,14 @@ const words = (text: string) =>
 
 const page = <T,>(list: T[], n: number) => list.slice((n - 1) * PAGE_SIZE, n * PAGE_SIZE);
 
-export const demoSiteStatus = (): SiteStatus => demoDataset().status;
-export const demoIndexRaw = () => demoDataset().index;
+export const siteStatus = (data: Dataset): SiteStatus => data.status;
+export const indexRaw = (data: Dataset) => data.index;
 
-export function demoRecentIncidents(limit: number): IncidentListRow[] {
-  return demoDataset().incidents.slice(0, limit).map(toRow);
+export function recentIncidents(data: Dataset, limit: number): IncidentListRow[] {
+  return data.incidents.slice(0, limit).map(toRow);
 }
 
-export function demoSearchIncidents(q: IncidentQuery): { rows: IncidentListRow[]; total: number } {
-  const data = demoDataset();
+export function searchIncidents(data: Dataset, q: IncidentQuery): { rows: IncidentListRow[]; total: number } {
   const terms = words(q.q).slice(0, 6);
   const actor = q.actor ? words(q.actor).join(" ") : "";
   const start = q.range ? rangeStart(q.range) : q.from || null;
@@ -71,12 +70,12 @@ export function demoSearchIncidents(q: IncidentQuery): { rows: IncidentListRow[]
   return { rows: page(list, q.page).map(toRow), total: list.length };
 }
 
-export const demoIncident = (publicId: string): Incident | null => demoDataset().byPublicId.get(publicId) ?? null;
-export const demoIncidentSources = (id: string): SourceLink[] => demoDataset().sources.get(id) ?? [];
-export const demoIncidentRevisions = (id: string): Revision[] => (demoDataset().revisions.get(id) ?? []).slice(0, 25);
+export const incident = (data: Dataset, publicId: string): Incident | null => data.byPublicId.get(publicId) ?? null;
+export const incidentSources = (data: Dataset, id: string): SourceLink[] => data.sources.get(id) ?? [];
+export const incidentRevisions = (data: Dataset, id: string): Revision[] => (data.revisions.get(id) ?? []).slice(0, 25);
 
-export function demoRelatedIncidents(incident: Incident) {
-  const all = demoDataset().incidents;
+export function relatedIncidents(data: Dataset, incident: Incident) {
+  const all = data.incidents;
   const sameOrg = all.filter((i) => i.organisation_id === incident.organisation_id && i.id !== incident.id).slice(0, 6);
   const sameActor = incident.threat_actor_id
     ? all.filter((i) => i.threat_actor_id === incident.threat_actor_id && i.id !== incident.id && i.organisation_id !== incident.organisation_id).slice(0, 6)
@@ -84,17 +83,17 @@ export function demoRelatedIncidents(incident: Incident) {
   return { sameOrg: sameOrg.map(toRow), sameActor: sameActor.map(toRow) };
 }
 
-export function demoBriefingArchive(limit: number): Pick<Briefing, "edition_date" | "title" | "summary">[] {
-  return demoDataset().briefings.slice(0, limit).map(({ edition_date, title, summary }) => ({ edition_date, title, summary }));
+export function briefingArchive(data: Dataset, limit: number): Pick<Briefing, "edition_date" | "title" | "summary">[] {
+  return data.briefings.slice(0, limit).map(({ edition_date, title, summary }) => ({ edition_date, title, summary }));
 }
-export const demoBriefing = (date: string): Briefing | null => demoDataset().briefings.find((b) => b.edition_date === date) ?? null;
-export const demoLatestBriefing = (): Briefing | null => demoDataset().briefings[0] ?? null;
+export const briefing = (data: Dataset, date: string): Briefing | null => data.briefings.find((b) => b.edition_date === date) ?? null;
+export const latestBriefing = (data: Dataset): Briefing | null => data.briefings[0] ?? null;
 
-export function demoAdvisories(q: AdvisoryQuery): { rows: Advisory[]; total: number } {
+export function advisories(data: Dataset, q: AdvisoryQuery): { rows: Advisory[]; total: number } {
   const trimmed = q.q.trim();
   const cve = /^cve-\d{4}-\d{4,}$/i.test(trimmed) ? trimmed.toUpperCase() : null;
   const term = words(trimmed).join(" ");
-  const list = demoDataset().advisories.filter((a) => {
+  const list = data.advisories.filter((a) => {
     if (q.kind && a.kind !== q.kind) return false;
     if (q.exploited && a.exploited_in_wild !== true) return false;
     if (cve) return a.cve_ids?.includes(cve) ?? false;
@@ -104,5 +103,5 @@ export function demoAdvisories(q: AdvisoryQuery): { rows: Advisory[]; total: num
   return { rows: page(list, q.page), total: list.length };
 }
 
-export const demoSources = (): PublicSource[] =>
-  demoDataset().registry.slice().sort((a, b) => a.source_type.localeCompare(b.source_type) || a.name.localeCompare(b.name));
+export const sources = (data: Dataset): PublicSource[] =>
+  data.registry.slice().sort((a, b) => a.source_type.localeCompare(b.source_type) || a.name.localeCompare(b.name));
