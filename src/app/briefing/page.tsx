@@ -31,8 +31,8 @@ export default async function BriefingPage() {
             <p className="label text-accent">The Daily Briefing</p>
             <h1 className="mt-3 text-headline font-medium uppercase">No edition yet</h1>
             <EmptyState title="The first Daily Briefing has not been published.">
-              Each day the pipeline drafts a short briefing from that day&rsquo;s newly published incidents. An editor reviews it before it appears
-              here.
+              Each day the pipeline writes a short briefing from that day&rsquo;s newly published incidents, once at least two have been
+              published.
             </EmptyState>
           </>
         )}

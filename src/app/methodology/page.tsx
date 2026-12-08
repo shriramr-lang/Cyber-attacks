@@ -15,10 +15,10 @@ export default function MethodologyPage() {
       <h2>1. Collection</h2>
       <p>
         Once every 24 hours the pipeline fetches new items from the <Link href="/sources">source registry</Link>: official advisories (such as
-        CISA and NIST&rsquo;s National Vulnerability Database), regulatory filings, and RSS feeds from established security publications. It
-        uses published APIs and feeds rather than scraping, and stores only the headline, link, publication date and a short excerpt used for
-        processing. Full articles are never republished. If one source fails, the others continue; failures are logged and retried the next
-        day.
+        CISA and NIST&rsquo;s National Vulnerability Database) and RSS feeds from established security publications. It uses published APIs
+        and feeds rather than scraping. For each item it keeps the headline, link and publication date, plus the text the feed provides until
+        the item has been processed; that text is then deleted. Full articles are never republished. If one source fails, the others continue;
+        failures are logged and retried the next day.
       </p>
       <h2>2. Classification</h2>
       <p>Each report is classified as exactly one of:</p>
@@ -66,11 +66,11 @@ export default function MethodologyPage() {
       </ul>
       <h2>6. Deduplication</h2>
       <p>
-        The same attack is often reported many times. A new report is compared with existing incidents involving the same organisation
-        (including close spellings) within 60 days, scoring the dates, attack type, threat actor and description. Clear matches are merged:
-        the new source is added and any newly disclosed facts fill gaps, without overwriting what is already known. Ambiguous matches are
-        checked by the language model or held for an editor. Two separate attacks on the same organisation are kept as two incidents &mdash;
-        sharing a name is never enough to merge.
+        The same attack is often reported many times. Each new report is compared with the incidents recorded over the previous four months.
+        When it describes an incident already on record, the two are merged: the new source is added and any newly disclosed facts fill gaps,
+        without overwriting what is already known. A new record for an organisation that already has an incident within 45 days, but was not
+        matched to it, is held for an editor as a possible duplicate. Two separate attacks on the same organisation are kept as two incidents
+        &mdash; sharing a name is never enough to merge.
       </p>
       <h2>7. Verification and publication</h2>
       <ul>
