@@ -52,6 +52,10 @@ Lists are stored as text: `secondary_categories` and `cve_ids` are comma-separat
   - `enrich {results}`: save one technical analysis per record (see `sheet/ENRICH_TASK.md`). A result with nothing in it marks the record as done.
   - `records {offset, limit}`: the written text and technical fields of live (published or review) records, by public_id, `limit` at most 100. For the editorial pass.
   - `revise {results}`: rewrite or clear fields of existing records (see `sheet/REVISE_TASK.md`). Only the fields present change; `null`, `""` or `[]` clears one. `"reenrich": true` sends a record back to the enrichment queue.
+  - `feeds {items}`: add feeds or change them, by `slug`. Only the fields present change; a new feed needs `name` and `feed_url`. Set `enabled` to `false` to stop fetching one.
+  - `preview_feed {url, page}`: fetch and parse a feed without queueing anything, to judge it before adding it: item count, how many look relevant, dates, link hosts and text length.
+  - `collect {slugs}`: as `collect`, limited to the listed feeds.
+  - `backfill {slug, days, from_page, pages}`: queue older articles from a feed's archive pages (`?paged=2`, `3`, … as WordPress serves them), back to `days` ago. Reads at most five pages per call; call again from `next_page` until `done`.
   - `enqueue {items}`, `advisories {items}`, `briefing {...}`, `run {...}`, `status`.
 
 Google answers both with a redirect to `script.googleusercontent.com`: use `curl -L`, or anything that follows redirects.

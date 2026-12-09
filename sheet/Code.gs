@@ -16,7 +16,9 @@
  *                technical analysis (how, why, response) to records that lack
  *                it, from their source articles. records / revise let an
  *                editorial pass read and rewrite the text of stored records.
- *                Every call needs WRITE_KEY.
+ *                feeds / preview_feed / backfill add sources, try a feed
+ *                before adding it, and queue older articles from a feed's
+ *                archive pages. Every call needs WRITE_KEY.
  *   - doGet()    is the read API for the website. It only ever returns
  *                published incidents and briefings, never the queue.
  *
@@ -109,10 +111,15 @@ function doPost(e) {
   }
   if (!WRITE_KEY || WRITE_KEY.length < 24) return json_({ error: 'WRITE_KEY is not set in the script.' });
   if (!body || body.key !== WRITE_KEY) return json_({ error: 'unauthorized' });
-  if (body.action === 'collect') return json_(collect());
-  // Fetches article pages, so it takes the lock only while it picks and leases records.
-  if (body.action === 'enrich_batch') {
-    try { return json_(enrichBatch_(body.limit)); } catch (err) { return json_({ error: String((err && err.message) || err) }); }
+  // These fetch from the web, so they take the lock only while they write.
+  const unlocked = {
+    collect: function () { return collectFeeds_(body.slugs); },
+    enrich_batch: function () { return enrichBatch_(body.limit); },
+    preview_feed: function () { return previewFeed_(body.url, body.page); },
+    backfill: function () { return backfill_(body); },
+  };
+  if (unlocked[body.action]) {
+    try { return json_(unlocked[body.action]()); } catch (err) { return json_({ error: String((err && err.message) || err) }); }
   }
 
   const lock = LockService.getScriptLock();
@@ -126,6 +133,7 @@ function doPost(e) {
       case 'records': return json_(records_(body.offset, body.limit));
       case 'revise': return json_(revise_(body.results));
       case 'enqueue': return json_(enqueue_(body.items));
+      case 'feeds': return json_(upsertFeeds_(body.items));
       case 'advisories': return json_(upsertAdvisories_(body.items));
       case 'briefing': return json_(saveBriefing_(body));
       case 'run': return json_(saveRun_(body));
@@ -172,12 +180,16 @@ function setup() {
 }
 
 /** Fetches every enabled feed. Runs daily from setup()'s trigger, and on demand from the Claude task. */
-function collect() {
+function collect() { return collectFeeds_(null); }
+
+/** Fetches the enabled feeds, or only those whose slugs are listed. */
+function collectFeeds_(slugs) {
+  const only = Array.isArray(slugs) && slugs.length ? slugs.map(String) : null;
   const feeds = readTable_('feeds');
   const summary = [];
   feeds.rows.forEach(function (r) {
     const f = r.obj;
-    if (!truthy_(f.enabled)) return;
+    if (!truthy_(f.enabled) || (only && only.indexOf(f.slug) < 0)) return;
     const started = nowIso_();
     let note;
     try {
@@ -941,6 +953,11 @@ function collectRss_(f) {
     });
     return withLock_(function () { return upsertAdvisories_(items).added; });
   }
+  return queueEntries_(f, entries).added;
+}
+
+/** Queues feed entries: irrelevant ones as skipped, and short ones with their article page fetched. */
+function queueEntries_(f, entries) {
   const items = entries.map(function (e) {
     const summary = stripHtml_(e.summaryHtml);
     const content = stripHtml_(e.contentHtml);
@@ -964,7 +981,136 @@ function collectRss_(f) {
     if (page && page.text.length > it.text.length) it.text = it.text && page.text.indexOf(it.text.slice(0, 80)) < 0 ? it.text + '\n\n' + page.text : page.text;
     it.text = truncate_(it.text, SETTINGS.maxText);
   });
-  return withLock_(function () { return enqueue_(items).added; });
+  return withLock_(function () { return enqueue_(items); });
+}
+
+/** Page n of a feed, for feeds (such as WordPress) that take ?paged=n. */
+function pagedUrl_(url, n) {
+  return n > 1 ? url + (url.indexOf('?') >= 0 ? '&' : '?') + 'paged=' + n : url;
+}
+
+/** Fetches a feed without queueing anything, to judge whether it is worth adding. */
+function previewFeed_(url, page) {
+  url = String(url || '');
+  if (!/^https:\/\//.test(url)) throw new Error('url must start with https://');
+  const res = UrlFetchApp.fetch(pagedUrl_(url, Math.max(1, Math.floor(Number(page) || 1))), {
+    muteHttpExceptions: true, followRedirects: true,
+    headers: { 'User-Agent': SETTINGS.userAgent, Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml, */*' },
+  });
+  const code = res.getResponseCode();
+  if (code < 200 || code >= 300) return { ok: false, status: code };
+  const entries = parseFeed_(res.getContentText());
+  const items = entries.map(function (e) {
+    const text = stripHtml_(e.contentHtml) || stripHtml_(e.summaryHtml);
+    return { title: truncate_(e.title, 160), published_at: e.publishedAt, host: e.url.replace(/^https?:\/\/([^\/]+).*$/, '$1'),
+      text_chars: text.length, relevant: looksRelevant_(e.title, text) };
+  });
+  const dates = items.map(function (i) { return i.published_at; }).filter(Boolean).sort();
+  return { ok: items.length > 0, status: code, count: items.length, relevant: items.filter(function (i) { return i.relevant; }).length,
+    newest: dates[dates.length - 1] || null, oldest: dates[0] || null, items: items.slice(0, 40) };
+}
+
+/**
+ * Queues older articles from a feed's archive pages (?paged=2, 3, ...), back to `days` ago.
+ * Body: {slug, days, from_page, pages}. Reads at most 5 pages a call; call again from next_page until done.
+ */
+function backfill_(body) {
+  const slug = String(body.slug || '');
+  const r = readTable_('feeds').rows.filter(function (x) { return x.obj.slug === slug; })[0];
+  if (!r) throw new Error('no feed "' + slug + '"');
+  const f = r.obj;
+  if (f.type !== 'rss') throw new Error('only rss feeds can be backfilled');
+  const days = Math.max(1, Math.min(Number(body.days) || 90, 400));
+  const cutoff = Date.now() - days * 86400000;
+  const from = Math.max(1, Math.floor(Number(body.from_page) || 1));
+  const pages = Math.max(1, Math.min(Math.floor(Number(body.pages) || 3), 5));
+  const seen = {};
+  let entries = [];
+  let read = 0;
+  let done = false;
+  let stopped = '';
+  let oldest = null;
+  for (let p = from; p < from + pages; p++) {
+    let list;
+    try {
+      list = parseFeed_(fetchText_(pagedUrl_(f.feed_url, p)));
+    } catch (err) {
+      if (p === 1) throw err;
+      done = true; stopped = 'page ' + p + ' could not be read (end of the archive)';
+      break;
+    }
+    read++;
+    const fresh = list.filter(function (e) { return !seen[e.url]; });
+    fresh.forEach(function (e) {
+      seen[e.url] = true;
+      if (e.publishedAt && (!oldest || e.publishedAt < oldest)) oldest = e.publishedAt;
+    });
+    if (!fresh.length) { done = true; stopped = 'page ' + p + ' repeated earlier items (the feed has no archive pages)'; break; }
+    entries = entries.concat(fresh.filter(function (e) { return !e.publishedAt || new Date(e.publishedAt).getTime() >= cutoff; }));
+    // Archive pages run newest first: once a page reaches past the window, later pages are older still.
+    if (fresh.some(function (e) { return e.publishedAt && new Date(e.publishedAt).getTime() < cutoff; })) {
+      done = true; stopped = 'reached articles older than ' + days + ' days';
+      break;
+    }
+  }
+  const queued = entries.length ? queueEntries_(f, entries) : { added: 0, skipped: 0, already_queued: 0 };
+  return { feed: slug, from_page: from, pages_read: read, entries: entries.length, added: queued.added, skipped: queued.skipped,
+    already_queued: queued.already_queued, oldest_seen: oldest, done: done, stopped: stopped, next_page: done ? null : from + read };
+}
+
+const FEED_ENUMS = {
+  type: ['rss', 'cisa_kev', 'nvd'],
+  source_type: ['government', 'publication', 'research', 'threat_intel', 'company_disclosure', 'database'],
+  content_kind: ['incidents', 'advisories', 'mixed'],
+  reliability: ['high', 'medium', 'low'],
+};
+
+/** Adds feeds or changes them, by slug. Only the fields present change. */
+function upsertFeeds_(items) {
+  if (!Array.isArray(items)) throw new Error('items must be an array');
+  const feeds = readTable_('feeds');
+  const bySlug = {};
+  feeds.rows.forEach(function (r) { bySlug[r.obj.slug] = r; });
+  const added = [], updated = [], rejected = [], rows = [];
+  items.forEach(function (it) {
+    it = it || {};
+    const slug = String(it.slug || '');
+    const reject = function (reason) { rejected.push({ slug: slug, reason: reason }); };
+    if (!/^[a-z0-9][a-z0-9-]{1,39}$/.test(slug)) return reject('slug must be 2 to 40 lower-case letters, digits or hyphens');
+    const v = {};
+    if ('name' in it) v.name = str_(it.name, 120);
+    if ('feed_url' in it) {
+      if (!/^https:\/\/\S+$/.test(String(it.feed_url))) return reject('feed_url must start with https://');
+      v.feed_url = String(it.feed_url).slice(0, 500);
+    }
+    if ('homepage_url' in it) {
+      if (it.homepage_url && !/^https:\/\/\S+$/.test(String(it.homepage_url))) return reject('homepage_url must start with https://');
+      v.homepage_url = String(it.homepage_url || '').slice(0, 300);
+    }
+    for (const k in FEED_ENUMS) {
+      if (!(k in it)) continue;
+      if (FEED_ENUMS[k].indexOf(it[k]) < 0) return reject(k + ' must be one of ' + FEED_ENUMS[k].join(', '));
+      v[k] = it[k];
+    }
+    if ('auto_publish' in it) v.auto_publish = it.auto_publish === true;
+    if ('enabled' in it) v.enabled = it.enabled === true;
+    if ('max_age_days' in it) v.max_age_days = Number(it.max_age_days) > 0 ? Math.min(Math.floor(Number(it.max_age_days)), 3650) : '';
+    const existing = bySlug[slug];
+    if (existing && existing.row) {
+      setCells_(feeds, existing.row, v);
+      updated.push(slug);
+    } else if (existing) {
+      reject('slug repeated in this request');
+    } else {
+      if (!v.name || !v.feed_url) return reject('a new feed needs a name and a feed_url');
+      rows.push(Object.assign({ slug: slug, type: 'rss', homepage_url: '', source_type: 'publication', content_kind: 'incidents',
+        reliability: 'medium', auto_publish: false, enabled: true, max_age_days: '', items_total: 0 }, v));
+      bySlug[slug] = {};
+      added.push(slug);
+    }
+  });
+  appendRows_(feeds, rows);
+  return { added: added, updated: updated, rejected: rejected };
 }
 
 /** Fetches article pages in parallel. Returns {url: {text, error}}; a site that refuses or fails gives an error, not an exception. */

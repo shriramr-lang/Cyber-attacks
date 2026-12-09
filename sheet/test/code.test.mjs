@@ -485,3 +485,60 @@ test("the website builds its dataset from the read API", async (t) => {
   assert.equal(data.registry.length, 6);
   assert.equal(data.index.rows.length, 2);
 });
+
+test("feeds can be added, previewed, collected alone and backfilled from archive pages", () => {
+  const day = (n) => new Date(Date.now() - n * 86_400_000).toUTCString();
+  const rss = (items) => `<?xml version="1.0"?><rss><channel>${items.map(([t, u, d]) =>
+    `<item><title>${t}</title><link>${u}</link><pubDate>${d}</pubDate><description>${t}.</description></item>`).join("")}</channel></rss>`;
+  const { api, sheets, fetched } = seededContext({
+    "https://wp.test/feed.xml?paged=2": rss([["Ransomware attack hits Mumbai port operator", "https://wp.test/port", day(20)],
+      ["Hackers breached a Pune hospital last year", "https://wp.test/old", day(200)]]),
+    "https://wp.test/feed.xml": rss([["Data breach at Bengaluru fintech exposes customer records", "https://wp.test/fintech", day(1)],
+      ["Startup raises funding for new app", "https://wp.test/funding", day(2)]]),
+  });
+
+  const preview = post(api, { action: "preview_feed", url: "https://wp.test/feed.xml" });
+  assert.equal(preview.ok, true);
+  assert.equal(preview.count, 2);
+  assert.equal(preview.relevant, 1);
+  assert.equal(preview.items[0].host, "wp.test");
+  assert.equal(post(api, { action: "preview_feed", url: "https://nothing.test/feed" }).ok, false);
+  assert.equal(sheets.get("queue").objects().filter((q) => q.url.includes("wp.test")).length, 0, "a preview queues nothing");
+
+  const added = post(api, { action: "feeds", items: [
+    { slug: "india-news", name: "India News", feed_url: "https://wp.test/feed.xml", reliability: "high", auto_publish: true },
+    { slug: "Bad Slug", name: "x", feed_url: "https://x.test/" },
+    { slug: "no-url", name: "No URL" },
+    { slug: "fixture-news", reliability: "nonsense" },
+  ] });
+  assert.deepEqual(added.added, ["india-news"]);
+  assert.equal(added.rejected.length, 3);
+  const feed = sheets.get("feeds").objects().find((f) => f.slug === "india-news");
+  assert.equal(feed.reliability, "high");
+  assert.equal(feed.enabled, true);
+  assert.equal(post(api, { action: "feeds", items: [{ slug: "india-news", enabled: false }] }).updated[0], "india-news");
+  assert.equal(sheets.get("feeds").objects().find((f) => f.slug === "india-news").enabled, false);
+  post(api, { action: "feeds", items: [{ slug: "india-news", enabled: true }] });
+
+  fetched.length = 0;
+  const collected = post(api, { action: "collect", slugs: ["india-news"] });
+  assert.deepEqual(collected.feeds.map((f) => f.feed), ["india-news"]);
+  assert.ok(fetched.every((u) => u.startsWith("https://wp.test/")), "only the named feed is fetched");
+
+  const back = post(api, { action: "backfill", slug: "india-news", days: 90, pages: 5 });
+  assert.equal(back.pages_read, 2);
+  assert.equal(back.done, true);
+  assert.match(back.stopped, /older than 90 days/);
+  const queue = sheets.get("queue").objects();
+  assert.equal(queue.find((q) => q.url === "https://wp.test/port").status, "waiting");
+  assert.equal(queue.find((q) => q.url === "https://wp.test/funding").status, "skipped");
+  assert.equal(queue.find((q) => q.url === "https://wp.test/old"), undefined, "older than the window");
+  assert.equal(queue.filter((q) => q.url === "https://wp.test/fintech").length, 1, "already queued by collect");
+
+  // A feed that ignores ?paged= repeats its first page: the backfill stops instead of looping.
+  post(api, { action: "feeds", items: [{ slug: "flat", name: "Flat", feed_url: "https://feeds.test/a.xml" }] });
+  const flat = post(api, { action: "backfill", slug: "flat", days: 3650 });
+  assert.equal(flat.done, true);
+  assert.match(flat.stopped, /repeated earlier items/);
+  assert.match(post(api, { action: "backfill", slug: "missing" }).error, /no feed/);
+});
