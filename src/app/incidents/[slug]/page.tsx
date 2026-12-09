@@ -10,6 +10,7 @@ import {
   ATTRIBUTION_LABEL,
   CATEGORY_LABEL,
   INCIDENT_STATUS_LABEL,
+  INITIAL_ACCESS_LABEL,
   ORGANISATION_TYPE_LABEL,
   SEVERITY_LABEL,
   VERIFICATION,
@@ -133,6 +134,8 @@ export default async function IncidentPage({ params }: Props) {
           <h2 className="label text-muted-strong">What happened</h2>
           <p className="mt-3 text-xl leading-relaxed sm:text-2xl sm:leading-snug">{i.description}</p>
 
+          <Technical incident={i} />
+
           <h2 className="label mt-12 text-muted-strong">Known impact</h2>
           <ImpactText incident={i} />
 
@@ -173,6 +176,12 @@ export default async function IncidentPage({ params }: Props) {
             <Fact label="Affected individuals" mono>{i.affected_count !== null ? formatNumber(i.affected_count) : null}</Fact>
             <Fact label="Financial impact" mono>{i.financial_impact_usd !== null ? formatUsd(i.financial_impact_usd) : null}</Fact>
             <Fact label="Data compromised">{i.data_compromised?.length ? i.data_compromised.join(", ") : null}</Fact>
+            <Fact label="Initial access">{i.technical?.initial_access ? INITIAL_ACCESS_LABEL[i.technical.initial_access] : null}</Fact>
+            <Fact label="Exploited CVEs" mono>
+              {i.technical?.exploited_cves.length ? <CveLinks cves={i.technical.exploited_cves} /> : null}
+            </Fact>
+            <Fact label="Technology involved">{i.technical?.affected_technology.length ? i.technical.affected_technology.join(", ") : null}</Fact>
+            <Fact label="Date detected" mono>{i.technical?.discovered_date ? formatDate(i.technical.discovered_date) : null}</Fact>
             <Fact label="Last updated" mono>{formatDateTime(i.updated_at)}</Fact>
           </dl>
           <Link href="/methodology" className="label mt-4 inline-block text-muted-strong hover:text-accent">How records are verified →</Link>
@@ -213,6 +222,78 @@ function Fact({ label, children, mono = false }: { label: string; children: Reac
       <dt className="text-muted-strong">{label}</dt>
       <dd className={`${mono && !empty ? "mono" : ""} ${empty ? "text-muted-strong" : ""}`}>{empty ? NOT_DISCLOSED : children}</dd>
     </div>
+  );
+}
+
+/** Days between the start of the attack and its detection, when both are known to the day. */
+function dwellDays(i: Incident): number | null {
+  const found = i.technical?.discovered_date;
+  if (!found || !i.attack_date || i.attack_date_precision !== "day") return null;
+  const days = Math.round((Date.parse(`${found}T00:00:00Z`) - Date.parse(`${i.attack_date}T00:00:00Z`)) / 86_400_000);
+  return days >= 0 ? days : null;
+}
+
+function CveLinks({ cves }: { cves: string[] }) {
+  return (
+    <>
+      {cves.map((c, n) => (
+        <span key={c}>
+          {n > 0 && ", "}
+          <Link href={`/advisories?q=${encodeURIComponent(c)}`} className="link">{c}</Link>
+        </span>
+      ))}
+    </>
+  );
+}
+
+/** How it happened, why, and the response: only what the sources state, with a plain note where they say nothing. */
+function Technical({ incident: i }: { incident: Incident }) {
+  const t = i.technical ?? null;
+  const dwell = dwellDays(i);
+  const tags: React.ReactNode[] = [];
+  if (t?.initial_access) tags.push(<span key="a">Initial access: <span className="text-ink">{INITIAL_ACCESS_LABEL[t.initial_access]}</span></span>);
+  if (t?.exploited_cves.length) tags.push(<span key="c" className="mono"><CveLinks cves={t.exploited_cves} /></span>);
+  if (t?.affected_technology.length) tags.push(<span key="t">{t.affected_technology.join(" · ")}</span>);
+  const response = (t?.response ?? "").split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
+  return (
+    <>
+      <h2 className="label mt-12 text-muted-strong">How it happened</h2>
+      {tags.length > 0 && <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-strong">{tags}</p>}
+      {t?.how_it_happened ? (
+        <p className="mt-3 leading-relaxed">{t.how_it_happened}</p>
+      ) : (
+        <p className="mt-3 text-muted-strong">The sources do not describe how the attackers got in or what they did.</p>
+      )}
+      {(t?.discovered_date || dwell !== null) && (
+        <p className="mt-3 text-sm text-muted-strong">
+          Detected <span className="mono text-ink">{formatDate(t!.discovered_date)}</span>
+          {dwell !== null && <>, {dwell === 0 ? "the day the attack began" : `${formatNumber(dwell)} day${dwell === 1 ? "" : "s"} after the attack began`}</>}.
+        </p>
+      )}
+
+      <h2 className="label mt-12 text-muted-strong">Why it happened</h2>
+      {t?.root_cause ? (
+        <p className="mt-3 leading-relaxed">{t.root_cause}</p>
+      ) : (
+        <p className="mt-3 text-muted-strong">Root cause not disclosed. Cyberattacks.fyi records a cause only when the organisation, investigators or the reporting state it.</p>
+      )}
+
+      <h2 className="label mt-12 text-muted-strong">Response and remediation</h2>
+      {response.length ? (
+        <div className="mt-3 space-y-3 leading-relaxed">
+          {response.map((p, n) => {
+            const m = /^Update (\d{4}-\d{2}-\d{2}): ([\s\S]*)$/.exec(p);
+            return m ? (
+              <p key={n}><span className="mono text-[0.8125rem] text-muted-strong">Update {formatDate(m[1])}</span> {m[2]}</p>
+            ) : (
+              <p key={n}>{p}</p>
+            );
+          })}
+        </div>
+      ) : (
+        <p className="mt-3 text-muted-strong">No response measures have been reported.</p>
+      )}
+    </>
   );
 }
 
@@ -284,6 +365,7 @@ const FIELD_LABEL: Record<string, string> = {
   category: "category", organisation_id: "organisation", organisation: "organisation name", organisation_type: "organisation type",
   attribution_basis: "attribution", reported_date: "date reported", attack_date_precision: "attack date",
   affected_count_note: "affected individuals", financial_impact_note: "financial impact",
+  how_it_happened: "how it happened", root_cause: "root cause", response: "response", initial_access: "initial access",
 };
 
 function History({ revisions }: { revisions: Revision[] }) {

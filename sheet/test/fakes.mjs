@@ -68,11 +68,12 @@ export function makeContext(responses) {
         const hit = Object.entries(responses).find(([prefix]) => url.startsWith(prefix));
         return { getResponseCode: () => (hit ? 200 : 404), getContentText: () => (hit ? hit[1] : "not found") };
       },
+      fetchAll: (requests) => requests.map((r) => ctx.UrlFetchApp.fetch(r.url, r)),
     },
   };
   vm.createContext(ctx);
   vm.runInContext(code.replace("const WRITE_KEY = '';", `const WRITE_KEY = '${KEY}';`) +
-    "\n;globalThis.api = { doGet, doPost, collect, setup, parseFeed_, canonicalUrl_, cell_, readTable_ };", ctx);
+    "\n;globalThis.api = { doGet, doPost, collect, setup, parseFeed_, canonicalUrl_, cell_, readTable_, articleText_ };", ctx);
   return { api: ctx.api, sheets, triggers, fetched, ctx };
 }
 

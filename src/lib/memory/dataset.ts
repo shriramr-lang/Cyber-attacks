@@ -24,7 +24,7 @@ export interface Dataset {
 
 export const INDEX_COLUMNS = [
   "public_id", "slug", "organisation", "organisation_id", "country", "industry", "category", "reported", "attack", "severity",
-  "verification", "affected", "financial", "actor", "added",
+  "verification", "affected", "financial", "actor", "added", "access",
 ];
 
 /** The compact index behind the cloud, map and charts. */
@@ -35,7 +35,7 @@ export function buildIndex(incidents: Incident[], generatedAt: string): RawIndex
     rows: incidents.map((i) => [
       i.public_id, i.slug, i.organisation_name, i.organisation_id, i.country_code, i.industry_slug, i.category, i.reported_date,
       i.attack_date, i.severity, i.verification_status, i.affected_count, i.financial_impact_usd, i.threat_actor_name,
-      i.created_at.slice(0, 10),
+      i.created_at.slice(0, 10), i.technical?.initial_access ?? null,
     ]),
   };
 }

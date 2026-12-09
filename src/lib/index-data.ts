@@ -1,4 +1,4 @@
-import type { AttackCategory, IndexEntry, Severity, VerificationStatus } from "./types";
+import type { AttackCategory, IndexEntry, InitialAccess, Severity, VerificationStatus } from "./types";
 
 /** Column-oriented payload returned by the `incident_index()` RPC. */
 export interface RawIndex {
@@ -27,6 +27,7 @@ export function decodeIndex(raw: RawIndex | null | undefined): IndexEntry[] {
     financial: toNum(get(r, "financial")),
     actor: (get(r, "actor") as string | null) ?? null,
     added: String(get(r, "added")),
+    access: (get(r, "access") as InitialAccess | null) ?? null,
   }));
 }
 

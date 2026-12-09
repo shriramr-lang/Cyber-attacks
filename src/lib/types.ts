@@ -8,6 +8,21 @@ export type AttributionBasis =
   | "claimed_by_actor" | "attributed_by_authorities" | "attributed_by_researchers" | "attributed_by_victim" | "reported";
 export type OrganisationType = "company" | "government" | "public_institution" | "non_profit" | "individual" | "other" | "unknown";
 export type DatePrecision = "day" | "month" | "year";
+export type InitialAccess =
+  | "phishing" | "stolen_credentials" | "exploited_vulnerability" | "third_party" | "misconfiguration" | "brute_force"
+  | "social_engineering" | "insider" | "malicious_software" | "other";
+
+/** How it happened, why, and what was done about it, as far as the sources say. Every part is optional. */
+export interface IncidentTechnical {
+  initial_access: InitialAccess | null;
+  exploited_cves: string[];
+  affected_technology: string[];
+  how_it_happened: string | null;
+  root_cause: string | null;
+  /** Paragraphs separated by blank lines; later ones start with "Update YYYY-MM-DD:". */
+  response: string | null;
+  discovered_date: string | null;
+}
 
 /** A row of the public `incident_feed` view. */
 export interface Incident {
@@ -47,6 +62,8 @@ export interface Incident {
   primary_source_title: string | null;
   primary_source_name: string | null;
   source_count: number;
+  /** Only the Google Sheet backend records it; null or absent when the sources do not say. */
+  technical?: IncidentTechnical | null;
 }
 
 export interface SourceLink {
@@ -104,6 +121,8 @@ export interface IndexEntry {
   financial: number | null;
   actor: string | null;
   added: string;
+  /** How the attackers got in, when the sources say. */
+  access: InitialAccess | null;
 }
 
 export interface BriefingItem {

@@ -8,9 +8,10 @@ import "server-only";
 import { countryByCode } from "./countries";
 import { PUBLIC_DATA_TAG, REVALIDATE_SECONDS } from "./config";
 import { buildIndex, slugify, type Dataset } from "./memory/dataset";
-import { CATEGORIES, industryName, SEVERITY_RANK } from "./taxonomy";
+import { CATEGORIES, industryName, INITIAL_ACCESS_LABEL, SEVERITY_RANK } from "./taxonomy";
 import type {
-  Advisory, AttackCategory, AttributionBasis, Briefing, BriefingItem, DatePrecision, Incident, IncidentStatus, OrganisationType,
+  Advisory, AttackCategory, AttributionBasis, Briefing, BriefingItem, DatePrecision, Incident, IncidentStatus, IncidentTechnical,
+  InitialAccess, OrganisationType,
   PublicSource, Severity, SiteStatus, SourceLink, VerificationStatus,
 } from "./types";
 
@@ -43,6 +44,14 @@ interface SheetIncident {
   incident_status: string;
   created_at: string;
   updated_at: string;
+  // Added with the technical analysis; absent from older script versions.
+  initial_access?: string | null;
+  exploited_cves?: string[];
+  affected_technology?: string[];
+  how_it_happened?: string | null;
+  root_cause?: string | null;
+  response?: string | null;
+  discovered_date?: string | null;
 }
 interface SheetLink {
   public_id: string;
@@ -156,6 +165,26 @@ const ATTRIBUTIONS: AttributionBasis[] = [
   "claimed_by_actor", "attributed_by_authorities", "attributed_by_researchers", "attributed_by_victim", "reported",
 ];
 const PRECISIONS: DatePrecision[] = ["day", "month", "year"];
+const INITIAL_ACCESS: InitialAccess[] = [
+  "phishing", "stolen_credentials", "exploited_vulnerability", "third_party", "misconfiguration", "brute_force", "social_engineering",
+  "insider", "malicious_software", "other",
+];
+
+function toTechnical(s: SheetIncident, attackDate: string | null): IncidentTechnical | null {
+  const discovered = isDay(s.discovered_date) && (!attackDate || s.discovered_date >= attackDate) ? s.discovered_date : null;
+  const t: IncidentTechnical = {
+    initial_access: orNull(s.initial_access, INITIAL_ACCESS),
+    exploited_cves: strings(s.exploited_cves).map((c) => c.toUpperCase()).filter((c) => /^CVE-\d{4}-\d{4,7}$/.test(c)),
+    affected_technology: strings(s.affected_technology),
+    how_it_happened: textOrNull(s.how_it_happened),
+    root_cause: textOrNull(s.root_cause),
+    response: textOrNull(s.response),
+    discovered_date: discovered,
+  };
+  const empty = !t.initial_access && !t.exploited_cves.length && !t.affected_technology.length && !t.how_it_happened && !t.root_cause &&
+    !t.response && !t.discovered_date;
+  return empty ? null : t;
+}
 
 function toIncident(s: SheetIncident, links: SheetLink[]): Incident | null {
   const publicId = text(s.public_id).toUpperCase();
@@ -204,6 +233,7 @@ function toIncident(s: SheetIncident, links: SheetLink[]): Incident | null {
     primary_source_title: primary?.title || null,
     primary_source_name: primary?.publication || null,
     source_count: links.length,
+    technical: toTechnical(s, attack),
   };
 }
 
@@ -330,7 +360,13 @@ export function datasetFromViews(site: SiteView, rawAdvisories: SheetAdvisory[],
     sources.set(i.id, links);
     searchText.set(
       i.id,
-      [i.organisation_name, i.description, i.threat_actor_name, i.country_name, i.city, i.industry_name, i.category.replace(/_/g, " ")]
+      [
+        i.organisation_name, i.description, i.threat_actor_name, i.country_name, i.city, i.industry_name, i.category.replace(/_/g, " "),
+        ...(i.technical ? [
+          i.technical.initial_access ? INITIAL_ACCESS_LABEL[i.technical.initial_access] : null, ...i.technical.exploited_cves,
+          ...i.technical.affected_technology, i.technical.how_it_happened, i.technical.root_cause,
+        ] : []),
+      ]
         .filter(Boolean).join(" ").toLowerCase(),
     );
   }

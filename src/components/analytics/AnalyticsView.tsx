@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { byActor, byCategory, byCountry, byIndustry, coverageStart, disclosedSeries, timeSeries } from "@/lib/aggregate";
+import { byAccess, byActor, byCategory, byCountry, byIndustry, coverageStart, disclosedSeries, timeSeries } from "@/lib/aggregate";
 import { countryName } from "@/lib/countries";
 import { formatCompact, formatDate, formatNumber, formatUsd, plural } from "@/lib/format";
 import { filterByRange, loadIndex, RANGES, type RangeKey } from "@/lib/index-data";
@@ -47,6 +47,7 @@ export function AnalyticsView() {
       countries: byCountry(e, 10),
       categories: byCategory(e),
       actors: byActor(e, 10),
+      access: byAccess(e),
       largest: [...affected].sort((a, b) => (b.affected ?? 0) - (a.affected ?? 0)).slice(0, 10),
       affectedCount: affected.length,
       financialSeries: disclosedSeries(e, range, coverage, (x) => x.financial),
@@ -106,12 +107,17 @@ export function AnalyticsView() {
               <BarList items={v.categories} title="Most common attack categories" />
             </Chart>
 
-            <Chart n="05" title="Most frequently reported threat actors"
+            <Chart n="05" title="How attackers got in"
+              note={`The way in was disclosed for ${formatNumber(v.e.length - v.access.missing)} of ${plural(v.e.length, "incident")} (${pct(v.e.length - v.access.missing, v.e.length)}). Only stated methods are counted.`}>
+              <BarList items={v.access.items} title="How attackers got in" empty="No incidents in this period disclose how the attackers got in." />
+            </Chart>
+
+            <Chart n="06" title="Most frequently reported threat actors"
               note={`${plural(v.actors.unattributed, "incident")} (${pct(v.actors.unattributed, v.e.length)}) have no publicly reported attribution. Claims by criminal groups are counted as reported, not confirmed.`}>
               <BarList items={v.actors.items} title="Most frequently reported threat actors" empty="No incidents in this period have a publicly reported attribution." />
             </Chart>
 
-            <Chart n="06" title="Largest reported breaches by affected individuals"
+            <Chart n="07" title="Largest reported breaches by affected individuals"
               note={`The number of people affected was disclosed for ${formatNumber(v.affectedCount)} of ${plural(v.e.length, "incident")} (${pct(v.affectedCount, v.e.length)}).`}>
               {v.largest.length ? (
                 <ol className="border-t border-rule">
@@ -132,12 +138,12 @@ export function AnalyticsView() {
               )}
             </Chart>
 
-            <Chart n="07" title="Reported financial impact over time" wide
+            <Chart n="08" title="Reported financial impact over time" wide
               note={`Financial impact was disclosed for ${formatNumber(v.financialCount)} of ${plural(v.e.length, "incident")} (${pct(v.financialCount, v.e.length)}), totalling ${formatUsd(v.financialTotal, true)}.${v.financialSeries.some((d) => d.value === null) ? " Hatched periods have no disclosed figures — not zero losses." : ""} Figures are as reported, in US dollars.`}>
               <TimeBars data={v.financialSeries} title="Reported financial impact over time" format={(n) => formatUsd(n, true)} unit="reported" height={220} />
             </Chart>
 
-            <Chart n="08" title="Organisations with multiple reported incidents" wide>
+            <Chart n="09" title="Organisations with multiple reported incidents" wide>
               {v.repeat.length ? (
                 <ul className="grid gap-x-10 border-t border-rule sm:grid-cols-2 lg:grid-cols-3">
                   {v.repeat.map((o) => (

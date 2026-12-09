@@ -12,7 +12,9 @@
  *   - doPost()   is the write API for the daily Claude scheduled task. It
  *                hands out queued articles (next_batch), takes one extraction
  *                result per article (submit), validates every field and
- *                creates or updates incidents. Every call needs WRITE_KEY.
+ *                creates or updates incidents. enrich_batch / enrich add the
+ *                technical analysis (how, why, response) to records that lack
+ *                it, from their source articles. Every call needs WRITE_KEY.
  *   - doGet()    is the read API for the website. It only ever returns
  *                published incidents and briefings, never the queue.
  *
@@ -29,8 +31,12 @@ const SETTINGS = {
   duplicateWindowDays: 45,
   recentDays: 120,
   leaseMinutes: 60,
-  maxText: 4000,
+  maxText: 8000,
+  // Feeds that only carry a short summary: the article page itself is fetched for the full text.
+  minFeedText: 1500,
+  maxArticleText: 12000,
   maxBatch: 25,
+  maxEnrichBatch: 10,
   feedMaxAgeDays: 14,
   userAgent: 'CyberattacksFYI/1.0 (+https://cyberattacks-fyi.vercel.app/methodology)',
 };
@@ -39,8 +45,9 @@ const TABS = {
   incidents: ['public_id', 'status', 'review_note', 'reported_date', 'organisation', 'organisation_type', 'industry', 'country',
     'city', 'category', 'secondary_categories', 'attack_date', 'attack_date_precision', 'description', 'threat_actor',
     'threat_actor_type', 'attribution_basis', 'affected_count', 'affected_count_note', 'financial_impact_usd',
-    'financial_impact_note', 'data_compromised', 'severity', 'verification', 'incident_status', 'confidence', 'created_at',
-    'updated_at'],
+    'financial_impact_note', 'data_compromised', 'severity', 'verification', 'incident_status', 'confidence',
+    'initial_access', 'exploited_cves', 'affected_technology', 'how_it_happened', 'root_cause', 'response', 'discovered_date',
+    'created_at', 'updated_at', 'enriched_at', 'enrich_lease_until'],
   links: ['public_id', 'role', 'url', 'title', 'publication', 'source', 'published_at', 'added_at'],
   queue: ['url', 'source', 'publication', 'title', 'published_at', 'status', 'classification', 'result', 'text', 'added_at',
     'processed_at', 'lease_until'],
@@ -66,6 +73,8 @@ const ENUMS = {
   severity: ['critical', 'high', 'medium', 'low', 'unknown'],
   incidentStatus: ['ongoing', 'under_investigation', 'contained', 'resolved', 'unknown'],
   precision: ['day', 'month', 'year'],
+  initialAccess: ['phishing', 'stolen_credentials', 'exploited_vulnerability', 'third_party', 'misconfiguration', 'brute_force',
+    'social_engineering', 'insider', 'malicious_software', 'other'],
 };
 const SEVERITY_RANK = { critical: 4, high: 3, medium: 2, low: 1, unknown: 0 };
 const VERIFICATION_RANK = { alleged: 0, reported: 1, confirmed: 2 };
@@ -99,6 +108,10 @@ function doPost(e) {
   if (!WRITE_KEY || WRITE_KEY.length < 24) return json_({ error: 'WRITE_KEY is not set in the script.' });
   if (!body || body.key !== WRITE_KEY) return json_({ error: 'unauthorized' });
   if (body.action === 'collect') return json_(collect());
+  // Fetches article pages, so it takes the lock only while it picks and leases records.
+  if (body.action === 'enrich_batch') {
+    try { return json_(enrichBatch_(body.limit)); } catch (err) { return json_({ error: String((err && err.message) || err) }); }
+  }
 
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
@@ -107,6 +120,7 @@ function doPost(e) {
       case 'next_batch': return json_(nextBatch_(body.limit));
       case 'recent': return json_(recentIncidents_(body.days));
       case 'submit': return json_(submit_(body.results));
+      case 'enrich': return json_(enrich_(body.results));
       case 'enqueue': return json_(enqueue_(body.items));
       case 'advisories': return json_(upsertAdvisories_(body.items));
       case 'briefing': return json_(saveBriefing_(body));
@@ -369,6 +383,7 @@ function sanitizeIncident_(c, today) {
     confidence: typeof c.confidence === 'number' && c.confidence >= 0 && c.confidence <= 1 ? c.confidence : 0.5,
     merge_into: /^CA-\d{6,}$/i.test(str_(c.merge_into)) ? str_(c.merge_into).toUpperCase() : '',
   };
+  Object.assign(v, sanitizeTechnical_(c, today));
   const seen = {};
   (Array.isArray(c.secondary_categories) ? c.secondary_categories : []).forEach(function (s) {
     if (ENUMS.category.indexOf(s) >= 0 && s !== v.category && !seen[s]) { seen[s] = true; v.secondary_categories.push(s); }
@@ -379,6 +394,7 @@ function sanitizeIncident_(c, today) {
   if (v.attack_date && v.reported_date && v.attack_date > v.reported_date) v.attack_date = '';
   if (!v.attack_date) v.attack_date_precision = '';
   else if (!v.attack_date_precision) v.attack_date_precision = 'day';
+  if (v.discovered_date && v.attack_date && v.discovered_date < v.attack_date) v.discovered_date = '';
   // Attribution needs a basis.
   if (!v.threat_actor || !v.attribution_basis) { v.threat_actor = ''; v.threat_actor_type = ''; v.attribution_basis = ''; }
   // Severity floor from disclosed scale (never lowers the assessment).
@@ -387,6 +403,67 @@ function sanitizeIncident_(c, today) {
     else if (v.affected_count >= 100000 && SEVERITY_RANK[v.severity] < SEVERITY_RANK.high) v.severity = 'high';
   }
   return { value: v };
+}
+
+/**
+ * The technical analysis of an incident: how the attackers got in and what they did, why it was possible, and what was done
+ * about it. Every field is optional: the sources often do not say, and a blank is better than a guess.
+ */
+function sanitizeTechnical_(c, today) {
+  const t = {
+    initial_access: oneOf_(c.initial_access, ENUMS.initialAccess, ''),
+    exploited_cves: extractCves_((Array.isArray(c.exploited_cves) ? c.exploited_cves : []).join(' ')).slice(0, 20),
+    affected_technology: uniqueText_((Array.isArray(c.affected_technology) ? c.affected_technology : [])
+      .map(function (s) { return str_(s, 80); }).filter(function (s) { return s.length >= 2; })).slice(0, 10),
+    how_it_happened: longText_(c.how_it_happened, 900),
+    root_cause: longText_(c.root_cause, 500),
+    response: longText_(c.response, 900),
+    discovered_date: date_(c.discovered_date),
+  };
+  if (t.discovered_date > today) t.discovered_date = '';
+  return t;
+}
+
+function longText_(v, max) {
+  const s = str_(v).replace(/\s+/g, ' ');
+  return s.length < 15 ? '' : truncate_(s, max);
+}
+
+function uniqueText_(list) {
+  const seen = {};
+  return list.filter(function (s) { const k = s.toLowerCase(); if (seen[k]) return false; seen[k] = true; return true; });
+}
+
+function hasTechnical_(t) {
+  return !!(t.initial_access || t.how_it_happened || t.root_cause || t.response || t.discovered_date ||
+    splitList_(t.exploited_cves, ',').length || splitList_(t.affected_technology, ';').length);
+}
+
+/**
+ * What new technical facts add to a stored record. Lists are combined; a description of how it happened or why is kept
+ * if the new one is not clearly longer; a new response is added as a dated update, because responses develop over time.
+ */
+function technicalPatch_(cur, t, asOf) {
+  const patch = {};
+  if (!cur.initial_access && t.initial_access) patch.initial_access = t.initial_access;
+  const cves = splitList_(cur.exploited_cves, ',');
+  t.exploited_cves.forEach(function (c) { if (cves.indexOf(c) < 0) cves.push(c); });
+  if (cves.length !== splitList_(cur.exploited_cves, ',').length) patch.exploited_cves = cves.slice(0, 20).join(', ');
+  const tech = splitList_(cur.affected_technology, ';');
+  const techAll = uniqueText_(tech.concat(t.affected_technology)).slice(0, 10);
+  if (techAll.length !== tech.length) patch.affected_technology = techAll.join('; ');
+  ['how_it_happened', 'root_cause'].forEach(function (k) {
+    if (t[k] && (!cur[k] || t[k].length > String(cur[k]).length * 1.2)) patch[k] = t[k];
+  });
+  if (t.response) {
+    const before = String(cur.response || '');
+    if (!before) patch.response = t.response;
+    else if (before.indexOf(t.response) < 0 && t.response.indexOf(before) < 0) {
+      patch.response = truncate_(before + '\n\nUpdate ' + asOf + ': ' + t.response, 2000);
+    } else if (t.response.length > before.length) patch.response = t.response;
+  }
+  if (!cur.discovered_date && t.discovered_date && !(cur.attack_date && t.discovered_date < cur.attack_date)) patch.discovered_date = t.discovered_date;
+  return patch;
 }
 
 function findIncident_(t, publicId) {
@@ -431,9 +508,13 @@ function createIncident_(incidents, links, draft, item, feed) {
     review_note: reason,
     secondary_categories: draft.secondary_categories.join(', '),
     data_compromised: draft.data_compromised.join('; '),
+    exploited_cves: draft.exploited_cves.join(', '),
+    affected_technology: draft.affected_technology.join('; '),
     created_at: now,
     updated_at: now,
   });
+  // An analysis that found nothing technical is left for enrich_batch, which reads the full articles.
+  row.enriched_at = hasTechnical_(row) ? now : '';
   delete row.merge_into;
   appendRows_(incidents, [row]);
   appendRows_(links, [linkRow_(row.public_id, 'primary', item, feed)]);
@@ -471,6 +552,7 @@ function mergeIncident_(incidents, links, target, draft, item, feed) {
   [draft.category].concat(draft.secondary_categories).forEach(function (c) { if (c !== cur.category && cats.indexOf(c) < 0) cats.push(c); });
   patch.secondary_categories = cats.join(', ');
   if (SEVERITY_RANK[draft.severity] > (SEVERITY_RANK[cur.severity] || 0)) patch.severity = draft.severity;
+  Object.assign(patch, technicalPatch_(cur, draft, (item.published_at || '').slice(0, 10) || todayIso_()));
   if (draft.incident_status !== 'unknown') patch.incident_status = draft.incident_status;
   if ((VERIFICATION_RANK[draft.verification] || 0) > (VERIFICATION_RANK[cur.verification] || 0)) {
     patch.verification = draft.verification;
@@ -481,6 +563,83 @@ function mergeIncident_(incidents, links, target, draft, item, feed) {
   }
   setCells_(incidents, target.row, patch);
   Object.assign(cur, patch);
+}
+
+// ===========================================================================
+// Enrichment: technical analysis for records that lack it
+// ===========================================================================
+
+function enrichCandidates_(incidents, now) {
+  return incidents.rows.filter(function (r) {
+    const i = r.obj;
+    return (i.status === 'published' || i.status === 'review') && !i.enriched_at && (!i.enrich_lease_until || i.enrich_lease_until < now);
+  });
+}
+
+/** Hands out records without a technical analysis, newest first, with the text of their source articles (fetched now). */
+function enrichBatch_(limit) {
+  const n = Math.max(1, Math.min(Number(limit) || 5, SETTINGS.maxEnrichBatch));
+  const picked = withLock_(function () {
+    const incidents = readTable_('incidents');
+    const now = nowIso_();
+    const candidates = enrichCandidates_(incidents, now).sort(function (a, b) {
+      return String(b.obj.reported_date).localeCompare(String(a.obj.reported_date));
+    });
+    const batch = candidates.slice(0, n);
+    const lease = new Date(Date.now() + SETTINGS.leaseMinutes * 60000).toISOString();
+    batch.forEach(function (r) { setCells_(incidents, r.row, { enrich_lease_until: lease }); });
+    const links = readTable_('links').rows.map(function (r) { return r.obj; });
+    return {
+      remaining: candidates.length - batch.length,
+      records: batch.map(function (r) {
+        const own = links.filter(function (l) { return l.public_id === r.obj.public_id; })
+          .sort(function (a, b) { return (a.role === 'primary' ? 0 : 1) - (b.role === 'primary' ? 0 : 1); }).slice(0, 3);
+        return { incident: r.obj, links: own };
+      }),
+    };
+  });
+  const urls = [];
+  picked.records.forEach(function (p) { p.links.forEach(function (l) { urls.push(l.url); }); });
+  const pages = fetchArticles_(urls);
+  return {
+    records: picked.records.map(function (p) {
+      const i = p.incident;
+      return {
+        public_id: i.public_id, organisation: i.organisation, category: i.category, reported_date: i.reported_date,
+        attack_date: i.attack_date || null, description: i.description, threat_actor: i.threat_actor || null,
+        sources: p.links.map(function (l) {
+          const page = pages[l.url] || { text: '', error: 'not fetched' };
+          return { url: l.url, title: l.title, publication: l.publication, published_at: l.published_at || null, text: page.text, fetch_error: page.error || null };
+        }),
+      };
+    }),
+    remaining_after_this_batch: picked.remaining,
+  };
+}
+
+/** Saves technical analyses: {results: [{public_id, initial_access, exploited_cves, ...}]}. A result with nothing found still marks the record as done. */
+function enrich_(results) {
+  if (!Array.isArray(results)) throw new Error('results must be an array');
+  const incidents = readTable_('incidents');
+  const today = todayIso_();
+  const now = nowIso_();
+  const out = { updated: [], nothing_new: [], rejected: [] };
+  results.forEach(function (raw) {
+    const id = str_(raw && raw.public_id).toUpperCase();
+    const row = /^CA-\d{6,}$/.test(id) ? findIncident_(incidents, id) : null;
+    if (!row) return out.rejected.push({ public_id: id, reason: 'no such record' });
+    const t = sanitizeTechnical_(raw, today);
+    if (t.discovered_date && row.obj.attack_date && t.discovered_date < row.obj.attack_date) t.discovered_date = '';
+    const patch = technicalPatch_(row.obj, t, today);
+    const changed = Object.keys(patch).length > 0;
+    if (changed) patch.updated_at = now;
+    patch.enriched_at = now;
+    patch.enrich_lease_until = '';
+    setCells_(incidents, row.row, patch);
+    (changed ? out.updated : out.nothing_new).push(id);
+  });
+  out.still_waiting = enrichCandidates_(incidents, now).length;
+  return out;
 }
 
 // ===========================================================================
@@ -562,6 +721,9 @@ function incidentOut_(i) {
     data_compromised: splitList_(i.data_compromised, ';'), severity: oneOf_(i.severity, ENUMS.severity, 'unknown'),
     verification: oneOf_(i.verification, ['confirmed', 'reported', 'alleged'], 'reported'),
     incident_status: oneOf_(i.incident_status, ENUMS.incidentStatus, 'unknown'), created_at: i.created_at, updated_at: i.updated_at || i.created_at,
+    initial_access: oneOf_(i.initial_access, ENUMS.initialAccess, null), exploited_cves: splitList_(i.exploited_cves, ','),
+    affected_technology: splitList_(i.affected_technology, ';'), how_it_happened: i.how_it_happened || null, root_cause: i.root_cause || null,
+    response: i.response || null, discovered_date: i.discovered_date || null,
   };
 }
 
@@ -665,10 +827,64 @@ function collectRss_(f) {
     const relevant = looksRelevant_(e.title, body);
     return {
       url: e.url, source: f.slug, publication: f.name, title: e.title, published_at: e.publishedAt,
-      text: truncate_(body, SETTINGS.maxText), status: relevant ? 'waiting' : 'skipped',
+      text: body, status: relevant ? 'waiting' : 'skipped',
     };
   });
+  // Many feeds carry only a teaser: fetch the article itself for new items, so the analysis can say how and why it happened.
+  const queued = {};
+  readTable_('queue').rows.forEach(function (r) { queued[r.obj.url] = true; });
+  const short = items.filter(function (it) {
+    return it.status === 'waiting' && !queued[canonicalUrl_(it.url)] && it.text.length < SETTINGS.minFeedText;
+  });
+  const pages = fetchArticles_(short.map(function (it) { return it.url; }));
+  items.forEach(function (it) {
+    const page = pages[it.url];
+    if (page && page.text.length > it.text.length) it.text = it.text && page.text.indexOf(it.text.slice(0, 80)) < 0 ? it.text + '\n\n' + page.text : page.text;
+    it.text = truncate_(it.text, SETTINGS.maxText);
+  });
   return withLock_(function () { return enqueue_(items).added; });
+}
+
+/** Fetches article pages in parallel. Returns {url: {text, error}}; a site that refuses or fails gives an error, not an exception. */
+function fetchArticles_(urls) {
+  const out = {};
+  const list = urls.filter(function (u, i) { return /^https?:\/\//.test(u) && urls.indexOf(u) === i; });
+  for (let i = 0; i < list.length; i += 10) {
+    const chunk = list.slice(i, i + 10);
+    let responses;
+    try {
+      responses = UrlFetchApp.fetchAll(chunk.map(function (u) {
+        return { url: u, muteHttpExceptions: true, followRedirects: true, headers: { 'User-Agent': SETTINGS.userAgent, Accept: 'text/html,application/xhtml+xml' } };
+      }));
+    } catch (err) {
+      chunk.forEach(function (u) { out[u] = { text: '', error: String((err && err.message) || err).slice(0, 200) }; });
+      continue;
+    }
+    responses.forEach(function (res, n) {
+      const code = res.getResponseCode();
+      out[chunk[n]] = code >= 200 && code < 300
+        ? { text: articleText_(res.getContentText()), error: '' }
+        : { text: '', error: 'HTTP ' + code };
+    });
+  }
+  return out;
+}
+
+/** The readable text of an article page: its paragraphs, list items and subheadings, without menus, scripts or footers. */
+function articleText_(html) {
+  let h = String(html || '').replace(/<(script|style|noscript|svg|template|iframe)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<!--[\s\S]*?-->/g, ' ');
+  const articles = h.match(/<article\b[\s\S]*?<\/article>/gi);
+  if (articles) h = articles.sort(function (a, b) { return b.length - a.length; })[0];
+  else h = h.replace(/<(nav|header|footer|aside|form)\b[\s\S]*?<\/\1>/gi, ' ');
+  const blocks = [];
+  const re = /<(p|li|h2|h3|blockquote)\b[^>]*>([\s\S]*?)<\/\1>/gi;
+  let m;
+  while ((m = re.exec(h))) {
+    const text = stripHtml_(m[2]).replace(/\s+/g, ' ').trim();
+    if (text.length >= (m[1] === 'p' || m[1] === 'blockquote' ? 40 : 15) && blocks.indexOf(text) < 0) blocks.push(text);
+  }
+  const text = blocks.length >= 3 ? blocks.join('\n\n') : stripHtml_(h);
+  return truncate_(text, SETTINGS.maxArticleText);
 }
 
 function collectKev_(f) {

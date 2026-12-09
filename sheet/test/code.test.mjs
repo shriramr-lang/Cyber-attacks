@@ -15,8 +15,9 @@ const kev = JSON.stringify({ vulnerabilities: [
 ] });
 const nvd = JSON.stringify({ vulnerabilities: [{ cve: { id: "CVE-2026-22222", published: `${today}T01:00:00.000`, descriptions: [{ lang: "en", value: "A critical flaw. More text." }], metrics: { cvssMetricV31: [{ cvssData: { baseScore: 9.8, baseSeverity: "CRITICAL" } }] } } }] });
 
-function seededContext() {
+function seededContext(pages = {}) {
   const ctx = makeContext({
+    ...pages,
     "https://feeds.test/a.xml": readFileSync(new URL("feed-a.xml", fixtures), "utf8"),
     "https://feeds.test/b.atom": readFileSync(new URL("feed-b.atom", fixtures), "utf8"),
     "https://kev.test/": kev,
@@ -210,6 +211,129 @@ test("follow-up reports merge, and unannounced duplicates wait for review", () =
   const dup = post(api, { action: "submit", results: [{ url: "https://news.test/northwind-3", classification: "confirmed_attack", advisory: null, incidents: [incident({ organisation_name: "Northwind Health Inc.", reported_date: "2026-12-05" })] }] });
   assert.equal(dup.created[0].status, "review");
   assert.match(sheets.get("incidents").objects()[1].review_note, /Possible duplicate of CA-000001/);
+});
+
+const technical = {
+  initial_access: "exploited_vulnerability", exploited_cves: ["cve-2026-1234", "not-a-cve"], affected_technology: ["Citrix NetScaler", "citrix netscaler", "x"],
+  how_it_happened: "The attackers exploited an unpatched remote-access gateway, moved to file servers and encrypted them.",
+  root_cause: "A remote-access gateway that had not been patched.", response: "Northwind took systems offline and hired a forensic firm.",
+  discovered_date: "2026-12-01",
+};
+
+test("technical analysis is validated, published and merged", () => {
+  const { api, sheets } = seededContext();
+  post(api, { action: "collect" });
+  const urls = post(api, { action: "next_batch", limit: 10 }).items.map((i) => i.url);
+  const url = (part) => urls.find((u) => u.includes(part));
+  post(api, { action: "submit", results: [{ url: url("northwind-ransomware"), classification: "confirmed_attack", advisory: null, incidents: [incident(technical)] }] });
+
+  let n = sheets.get("incidents").objects()[0];
+  assert.equal(n.initial_access, "exploited_vulnerability");
+  assert.equal(n.exploited_cves, "CVE-2026-1234", "CVE IDs are normalised and junk dropped");
+  assert.equal(n.affected_technology, "Citrix NetScaler", "duplicates and one-letter entries are dropped");
+  assert.match(n.how_it_happened, /unpatched remote-access gateway/);
+  assert.equal(n.discovered_date, "2026-12-01");
+  assert.ok(n.enriched_at, "a record analysed at creation is not handed out for enrichment");
+
+  const site = get(api, "site").incidents[0];
+  assert.equal(site.initial_access, "exploited_vulnerability");
+  assert.deepEqual(site.exploited_cves, ["CVE-2026-1234"]);
+  assert.deepEqual(site.affected_technology, ["Citrix NetScaler"]);
+  assert.equal(site.root_cause, "A remote-access gateway that had not been patched.");
+
+  // A follow-up adds a dated response update and new CVEs; how it happened is kept unless the new account is clearly longer.
+  post(api, { action: "submit", results: [{ url: url("northwind-update"), classification: "confirmed_attack", advisory: null, incidents: [incident({
+    merge_into: "CA-000001", initial_access: "phishing", exploited_cves: ["CVE-2026-5678"], how_it_happened: "Short account of the attack.",
+    response: "Northwind notified 120,000 patients and offered credit monitoring.", discovered_date: "2026-11-01",
+  })] }] });
+  n = sheets.get("incidents").objects()[0];
+  assert.equal(n.initial_access, "exploited_vulnerability", "the first stated entry point is kept");
+  assert.equal(n.exploited_cves, "CVE-2026-1234, CVE-2026-5678");
+  assert.match(n.how_it_happened, /unpatched remote-access gateway/);
+  assert.match(n.response, /^Northwind took systems offline.*\n\nUpdate 2026-12-03: Northwind notified 120,000 patients/s);
+  assert.equal(n.discovered_date, "2026-12-01");
+
+  // Invalid values are dropped, never stored.
+  post(api, { action: "enqueue", items: [{ url: "https://news.test/other", source: "fixture-news", publication: "Fixture News", title: "Other", published_at: "2026-12-05T00:00:00Z", text: "x" }] });
+  post(api, { action: "next_batch" });
+  post(api, { action: "submit", results: [{ url: "https://news.test/other", classification: "confirmed_attack", advisory: null, incidents: [incident({
+    organisation_name: "Contoso Bank", initial_access: "magic", how_it_happened: "short", discovered_date: "2026-11-01", attack_date: "2026-11-20",
+  })] }] });
+  const c = sheets.get("incidents").objects()[1];
+  assert.deepEqual([c.initial_access, c.how_it_happened, c.discovered_date, c.enriched_at], ["", "", "", ""],
+    "unknown access types, stubs and detection before the attack are dropped; nothing technical leaves it for enrichment");
+});
+
+test("enrich_batch hands out records with their articles, and enrich saves the analysis", () => {
+  const article = "<html><nav><p>Home | News | A menu entry long enough to look like a paragraph of text</p></nav><article>" +
+    "<p>Attackers broke in through an unpatched VPN appliance and deployed ransomware across the clinics.</p>" +
+    "<p>Northwind took its systems offline, hired a forensic firm and informed the police.</p><script>alert(1)</script>" +
+    "<p>The company has since enabled multi-factor authentication for all remote access.</p></article><footer><p>Copyright notice that should not appear in the text.</p></footer></html>";
+  const { api, sheets, fetched } = seededContext({ "https://fixture.example/northwind-ransomware": article });
+  post(api, { action: "collect" });
+  const urls = post(api, { action: "next_batch", limit: 10 }).items.map((i) => i.url);
+  const url = (part) => urls.find((u) => u.includes(part));
+  post(api, { action: "submit", results: [
+    { url: url("northwind-ransomware"), classification: "confirmed_attack", advisory: null, incidents: [incident({})] },
+    { url: url("fabrikam-claim"), classification: "alleged_attack", advisory: null, incidents: [incident({ organisation_name: "Fabrikam Logistics", reported_date: "2026-11-01" })] },
+  ] });
+
+  const first = post(api, { action: "enrich_batch", limit: 1 });
+  assert.equal(first.records.length, 1);
+  assert.equal(first.remaining_after_this_batch, 1);
+  const rec = first.records[0];
+  assert.equal(rec.public_id, "CA-000001", "newest report first");
+  assert.equal(rec.sources[0].url, "https://fixture.example/northwind-ransomware");
+  assert.match(rec.sources[0].text, /unpatched VPN appliance[\s\S]*forensic firm[\s\S]*multi-factor/);
+  assert.ok(!/menu entry|Copyright|alert\(1\)/.test(rec.sources[0].text), "menus, footers and scripts are left out");
+  assert.ok(fetched.includes("https://fixture.example/northwind-ransomware"));
+
+  const second = post(api, { action: "enrich_batch", limit: 5 });
+  assert.deepEqual(second.records.map((r) => r.public_id), ["CA-000002"], "leased records are not handed out twice");
+  assert.equal(second.records[0].sources[0].text, "");
+  assert.equal(second.records[0].sources[0].fetch_error, "HTTP 404");
+
+  const saved = post(api, { action: "enrich", results: [
+    { public_id: "CA-000001", ...technical, how_it_happened: "Attackers broke in through an unpatched VPN appliance and deployed ransomware.", exploited_cves: [] },
+    { public_id: "ca-000002" },
+    { public_id: "CA-999999", root_cause: "x" },
+  ] });
+  assert.deepEqual(saved.updated, ["CA-000001"]);
+  assert.deepEqual(saved.nothing_new, ["CA-000002"]);
+  assert.equal(saved.rejected[0].reason, "no such record");
+  assert.equal(saved.still_waiting, 0);
+  const [n, f] = sheets.get("incidents").objects();
+  assert.match(n.how_it_happened, /unpatched VPN appliance/);
+  assert.equal(n.root_cause, technical.root_cause);
+  assert.ok(n.enriched_at && f.enriched_at);
+  assert.equal(f.how_it_happened, "");
+  assert.equal(post(api, { action: "enrich_batch" }).records.length, 0, "done records are not handed out again");
+  assert.match(get(api, "site").incidents[0].how_it_happened, /unpatched VPN appliance/);
+});
+
+test("collect fetches the article itself when the feed only has a teaser", () => {
+  const day = new Date().toUTCString();
+  const rss = `<?xml version="1.0"?><rss version="2.0"><channel><title>T</title>
+    <item><title>Acme Corp hit by ransomware attack</title><link>https://news.test/acme</link><pubDate>${day}</pubDate><description>Acme was hit by ransomware.</description></item>
+  </channel></rss>`;
+  const page = "<html><body><header><p>Subscribe to our newsletter for the latest security news</p></header><div class=\"post\">" +
+    "<p>Acme Corp said attackers used stolen VPN credentials to reach its network and encrypt servers.</p>" +
+    "<h2>Response</h2><p>Acme isolated the affected systems and is restoring them from backups with outside help.</p>" +
+    "<p>The company is resetting all employee passwords and rolling out multi-factor authentication.</p></div></body></html>";
+  const { api, sheets, fetched } = makeContext({ "https://feeds.test/acme.xml": rss, "https://news.test/acme": page });
+  api.setup();
+  const feeds = sheets.get("feeds");
+  const header = feeds.cells[0];
+  feeds.cells.length = 1;
+  feeds.cells.push(header.map((h) => ({ slug: "acme-news", name: "Acme News", type: "rss", feed_url: "https://feeds.test/acme.xml", content_kind: "incidents", reliability: "high", auto_publish: true, enabled: true })[h] ?? ""));
+  assert.equal(post(api, { action: "collect" }).feeds[0].added, 1);
+  const q = sheets.get("queue").objects()[0];
+  assert.match(q.text, /^Acme was hit by ransomware\.\n\nAcme Corp said attackers used stolen VPN credentials/);
+  assert.match(q.text, /multi-factor authentication/);
+  assert.ok(!q.text.includes("newsletter"));
+  post(api, { action: "collect" });
+  assert.equal(fetched.filter((u) => u === "https://news.test/acme").length, 1, "an article already queued is not fetched again");
+  assert.equal(api.articleText_("<p>Only one short paragraph.</p>"), "Only one short paragraph.");
 });
 
 test("the read API shows only published records", () => {

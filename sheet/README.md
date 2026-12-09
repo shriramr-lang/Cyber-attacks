@@ -14,7 +14,7 @@ Editors work in the sheet itself. The site never shows a record whose `status` i
 
 | Tab | One row per | Edit by hand? |
 | --- | --- | --- |
-| `incidents` | incident (`CA-000001`, …) | Yes: set `status` to `published`, `review` or `rejected`; correct any field. `review_note` says why a record waits. |
+| `incidents` | incident (`CA-000001`, …) | Yes: set `status` to `published`, `review` or `rejected`; correct any field. `review_note` says why a record waits. The technical analysis is in `initial_access`, `exploited_cves`, `affected_technology`, `how_it_happened`, `root_cause`, `response` and `discovered_date`; clear `enriched_at` to have an enrichment run look at a record again. |
 | `links` | source article of an incident | Yes, to add or remove a source. Keep `public_id` matching the incident. |
 | `queue` | article waiting for (or done with) extraction | No. Text is deleted once an article is processed. |
 | `advisories` | vulnerability or advisory (CISA KEV, NVD, CISA advisories, reports) | Rarely. |
@@ -48,13 +48,23 @@ Lists are stored as text: `secondary_categories` and `cve_ids` are comma-separat
   - `recent {days}`: incidents of the last N days (default 120), for spotting follow-up reports.
   - `next_batch {limit}`: lease up to `limit` (max 25) waiting articles for an hour.
   - `submit {results}`: one result per article (see `sheet/DAILY_TASK.md`). Returns what was created, merged and rejected.
+  - `enrich_batch {limit}`: lease up to `limit` (max 10) published or review records that have no technical analysis yet, newest first, with the text of up to three of their source articles, fetched now.
+  - `enrich {results}`: save one technical analysis per record (see `sheet/ENRICH_TASK.md`). A result with nothing in it marks the record as done.
   - `enqueue {items}`, `advisories {items}`, `briefing {...}`, `run {...}`, `status`.
 
 Google answers both with a redirect to `script.googleusercontent.com`: use `curl -L`, or anything that follows redirects.
 
 ## Publication rules
 
-A new incident is published at once when it is confirmed or reported (not alleged), its feed has `auto_publish` TRUE and `reliability` high, the extraction confidence is at least 0.75, and no other incident for the same organisation was reported within 45 days. Otherwise it gets `status` `review` and a `review_note`. Follow-up reports merge into the existing record: blanks are filled, counts only go up, severity never drops, and verification can be upgraded (an alleged record that becomes confirmed by a high-reliability source is published).
+A new incident is published at once when it is confirmed or reported (not alleged), its feed has `auto_publish` TRUE and `reliability` high, the extraction confidence is at least 0.75, and no other incident for the same organisation was reported within 45 days. Otherwise it gets `status` `review` and a `review_note`. Follow-up reports merge into the existing record: blanks are filled, counts only go up, severity never drops, and verification can be upgraded (an alleged record that becomes confirmed by a high-reliability source is published). For the technical analysis, CVEs and technology lists are combined, a longer account of how or why it happened replaces a shorter one, and a new response is added below the old one as a dated update.
+
+## Article text
+
+Feeds that carry only a teaser (under 1,500 characters) get the article page fetched as well, so the analysis can see how and why an attack happened; the readable paragraphs are kept, up to 8,000 characters per queued article. Sites that refuse the fetch keep the feed text.
+
+## Enrichment runs
+
+Records created before the technical fields existed, or whose first article said nothing technical, have an empty `enriched_at`. To fill them in, start one or more cloud sessions with the prompt from `node scripts/sheet-task-prompt.mjs <url> <key-file> enrich`. Each leases records five at a time, reads their sources and calls `enrich`.
 
 ## Testing
 

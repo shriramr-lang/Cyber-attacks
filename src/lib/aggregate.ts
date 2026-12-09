@@ -4,7 +4,7 @@ import type { TimeValue } from "@/components/charts/TimeBars";
 import { countryName } from "./countries";
 import { daysBetween, isoDay } from "./format";
 import { rangeStart, type RangeKey } from "./index-data";
-import { CATEGORIES, industryName } from "./taxonomy";
+import { CATEGORIES, industryName, INITIAL_ACCESS_LABEL } from "./taxonomy";
 import type { IndexEntry } from "./types";
 
 /** Earliest reported date in the full dataset: before it there is no data, not zero. */
@@ -77,6 +77,11 @@ export const byCategory = (entries: IndexEntry[]) => {
   const order = CATEGORIES.map((c) => c.value as string);
   return ranked(counts, 20, (k) => CATEGORIES.find((c) => c.value === k)?.label ?? k, (k) => `/database?category=${k}`)
     .sort((a, b) => b.value - a.value || order.indexOf(a.key) - order.indexOf(b.key));
+};
+
+export const byAccess = (entries: IndexEntry[]) => {
+  const { counts, missing } = countBy(entries, (e) => e.access);
+  return { items: ranked(counts, 20, (k) => INITIAL_ACCESS_LABEL[k as keyof typeof INITIAL_ACCESS_LABEL] ?? k), missing };
 };
 
 export const byActor = (entries: IndexEntry[], limit = 10) => {

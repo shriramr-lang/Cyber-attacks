@@ -38,12 +38,15 @@ export default function MethodologyPage() {
       <h2>3. Extraction</h2>
       <p>
         A language model (Anthropic&rsquo;s Claude) reads each relevant report and extracts structured fields: organisation, country, industry,
-        attack category, dates, threat actor, people affected, financial impact, data types involved, severity and status. The rules are strict:
+        attack category, dates, threat actor, people affected, financial impact, data types involved, severity and status. For security
+        engineers it also records how the attackers got in, the vulnerabilities and products involved, what the attackers did, the root cause
+        and the organisation&rsquo;s response. Where a feed carries only a teaser, the article page itself is read. The rules are strict:
       </p>
       <ul>
         <li>Only facts stated in the report are recorded. Anything else is &ldquo;Not disclosed&rdquo;.</li>
         <li>The attack date is recorded only when the report states it, and never confused with the publication date.</li>
         <li>A threat actor is named only with a stated basis &mdash; claimed by the group, attributed by authorities, researchers or the victim. Speculation does not count.</li>
+        <li>A root cause is recorded only when the organisation, investigators or the reporting state it; it is never inferred from the type of attack. Responses are what was done or announced, not advice.</li>
         <li>Affected counts are people, not records or gigabytes. Financial figures are recorded only when stated in US dollars, never converted or estimated.</li>
         <li>Personal data, credentials and leaked samples are never stored.</li>
       </ul>

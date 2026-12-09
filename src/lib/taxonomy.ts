@@ -1,4 +1,4 @@
-import type { AttackCategory, AttributionBasis, IncidentStatus, OrganisationType, Severity, VerificationStatus } from "./types";
+import type { AttackCategory, AttributionBasis, IncidentStatus, InitialAccess, OrganisationType, Severity, VerificationStatus } from "./types";
 
 export const CATEGORIES: { value: AttackCategory; label: string; short: string; description: string }[] = [
   { value: "ransomware", label: "Ransomware", short: "Ransomware", description: "Systems or data encrypted, stolen or held for ransom." },
@@ -39,6 +39,19 @@ export const INCIDENT_STATUS_LABEL: Record<IncidentStatus, string> = {
   contained: "Contained",
   resolved: "Resolved",
   unknown: "Not disclosed",
+};
+
+export const INITIAL_ACCESS_LABEL: Record<InitialAccess, string> = {
+  phishing: "Phishing",
+  stolen_credentials: "Stolen or leaked credentials",
+  exploited_vulnerability: "Exploited vulnerability",
+  third_party: "Through a third party or supplier",
+  misconfiguration: "Misconfiguration or exposed system",
+  brute_force: "Password guessing (brute force)",
+  social_engineering: "Social engineering",
+  insider: "Insider",
+  malicious_software: "Malicious software or update",
+  other: "Other",
 };
 
 export const ATTRIBUTION_LABEL: Record<AttributionBasis, string> = {
