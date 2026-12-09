@@ -50,6 +50,8 @@ Lists are stored as text: `secondary_categories` and `cve_ids` are comma-separat
   - `submit {results}`: one result per article (see `sheet/DAILY_TASK.md`). Returns what was created, merged and rejected.
   - `enrich_batch {limit}`: lease up to `limit` (max 10) published or review records that have no technical analysis yet, newest first, with the text of up to three of their source articles, fetched now.
   - `enrich {results}`: save one technical analysis per record (see `sheet/ENRICH_TASK.md`). A result with nothing in it marks the record as done.
+  - `records {offset, limit}`: the written text and technical fields of live (published or review) records, by public_id, `limit` at most 100. For the editorial pass.
+  - `revise {results}`: rewrite or clear fields of existing records (see `sheet/REVISE_TASK.md`). Only the fields present change; `null`, `""` or `[]` clears one. `"reenrich": true` sends a record back to the enrichment queue.
   - `enqueue {items}`, `advisories {items}`, `briefing {...}`, `run {...}`, `status`.
 
 Google answers both with a redirect to `script.googleusercontent.com`: use `curl -L`, or anything that follows redirects.
@@ -65,6 +67,12 @@ Feeds that carry only a teaser (under 1,500 characters) get the article page fet
 ## Enrichment runs
 
 Records created before the technical fields existed, or whose first article said nothing technical, have an empty `enriched_at`. To fill them in, start one or more cloud sessions with the prompt from `node scripts/sheet-task-prompt.mjs <url> <key-file> enrich`. Each leases records five at a time, reads their sources and calls `enrich`.
+
+## Editorial standard
+
+All published text follows `sheet/EDITORIAL_STANDARD.md`: plain declarative prose, no em or en dashes, no "not X but Y", no flourishes, sentence-case headlines, rupees in Indian format, British spelling, nothing invented. `sheet-task-prompt.mjs` puts it into every task prompt. The sheet itself refuses descriptions, notes, technical text and briefings that contain an em or en dash, so a task has to rewrite them before they are stored.
+
+To bring existing records up to the standard, start cloud sessions with the prompt from `node scripts/sheet-task-prompt.mjs <url> <key-file> revise`, each with a range at the end ("Your range: offset 0, count 70"). Each reads its records through `records` and sends only the fields it rewrote through `revise`.
 
 ## Testing
 

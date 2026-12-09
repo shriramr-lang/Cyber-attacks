@@ -69,14 +69,14 @@ export function IncidentTable({
                 <td className="hidden py-3.5 pr-4 align-top sm:table-cell">{CATEGORY_LABEL[r.category]}</td>
                 {showAffected && (
                   <td className="mono hidden py-3.5 pr-4 text-right align-top md:table-cell">
-                    {r.affected_count !== null ? formatCompact(r.affected_count) : <span className="text-muted-strong">—</span>}
+                    {r.affected_count !== null ? formatCompact(r.affected_count) : <span className="text-muted-strong">{NOT_DISCLOSED}</span>}
                   </td>
                 )}
                 <td className={`hidden py-3.5 pr-4 align-top md:table-cell ${r.verification_status === "confirmed" ? "" : "text-muted-strong"}`}>
                   {VERIFICATION_LABEL[r.verification_status]}
                 </td>
                 <td className="hidden max-w-[14rem] truncate py-3.5 align-top text-muted-strong xl:table-cell">
-                  {r.primary_source_name ?? "—"}
+                  {r.primary_source_name ?? "Not recorded"}
                   {r.source_count > 1 && <span className="mono"> +{r.source_count - 1}</span>}
                 </td>
               </tr>

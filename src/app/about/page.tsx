@@ -10,14 +10,14 @@ export const metadata: Metadata = {
 
 export default function AboutPage() {
   return (
-    <StaticPage title="About" lead="A public record of the internet's security incidents. Updated daily.">
+    <StaticPage title="About" lead="A public record of the internet's security incidents, updated every day.">
       <p>
         Cyberattacks.fyi keeps a searchable record of cyberattacks that have been publicly reported around the world: ransomware that takes
         hospitals offline, breaches that expose millions of customers, attacks on councils, schools, banks and power companies. Every
         incident links back to the reporting it came from.
       </p>
       <p>
-        It is built for curious people, not only security specialists. Open the <Link href="/">cyber cloud</Link>, follow the map, find a
+        It is built for curious people as well as security specialists. Open the <Link href="/">cyber cloud</Link>, follow the map, find a
         company you&rsquo;ve heard of, and read what happened in plain language.
       </p>
       <h2>What&rsquo;s in the database</h2>
@@ -25,11 +25,11 @@ export default function AboutPage() {
         <li>Malicious attacks on named organisations that were publicly reported, with at least one traceable source.</li>
         <li>Each incident is labelled <strong>confirmed</strong>, <strong>reported</strong> or <strong>alleged</strong>, so claims are never presented as facts.</li>
         <li>The date of the attack is kept separate from the date it was made public.</li>
-        <li>Missing information is shown as &ldquo;Not disclosed&rdquo; &mdash; nothing is estimated or filled in.</li>
+        <li>Missing information is shown as &ldquo;Not disclosed&rdquo;. Nothing is estimated or filled in.</li>
       </ul>
       <h2>What&rsquo;s not in it</h2>
       <ul>
-        <li>Attacks that were never made public. This is a record of <em>reported</em> incidents, not of every attack worldwide.</li>
+        <li>Attacks that were never made public. This is a record of <em>reported</em> incidents only.</li>
         <li>Software vulnerabilities and security advisories. They are listed separately under <Link href="/advisories">Vulnerabilities &amp; advisories</Link>.</li>
         <li>Stolen data, personal information or credentials. Cyberattacks.fyi never publishes or links to leaked material.</li>
       </ul>
@@ -41,7 +41,7 @@ export default function AboutPage() {
         page lists every source and its current status.
       </p>
       <p>
-        <Link href="/briefing">The Daily Briefing</Link> summarises the most significant newly reported incidents each day.
+        <Link href="/briefing">The daily briefing</Link> summarises the most significant newly reported incidents each day.
       </p>
     </StaticPage>
   );

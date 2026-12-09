@@ -15,11 +15,11 @@ const valid = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d);
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { date } = await params;
-  if (!isConfigured || !valid(date)) return { title: "The Daily Briefing" };
+  if (!isConfigured || !valid(date)) return { title: "The daily briefing" };
   const b = await getBriefing(date);
-  if (!b) return { title: "The Daily Briefing" };
+  if (!b) return { title: "The daily briefing" };
   return {
-    title: `${b.title} — The Daily Briefing, ${longDate(date)}`,
+    title: `${b.title}: the daily briefing, ${longDate(date)}`,
     description: b.summary,
     alternates: { canonical: `/briefing/${date}` },
     openGraph: { type: "article", title: b.title, description: b.summary, publishedTime: b.published_at ?? undefined },

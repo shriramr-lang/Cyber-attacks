@@ -108,7 +108,7 @@ export function CyberCloud() {
 
       {status === "loading" && <Frame>Loading the cloud…</Frame>}
       {status === "error" && <Frame>The incident index could not be loaded. Please try again later.</Frame>}
-      {status === "ready" && !configured && <Frame>Not connected to a database yet — no incidents to show.</Frame>}
+      {status === "ready" && !configured && <Frame>Not connected to a database yet, so there are no incidents to show.</Frame>}
       {status === "ready" && configured && entries.length === 0 && (
         <Frame>
           No incidents have been published yet. The cloud grows by one node for every sourced incident the daily pipeline publishes.

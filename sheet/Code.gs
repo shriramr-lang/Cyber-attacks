@@ -14,7 +14,9 @@
  *                result per article (submit), validates every field and
  *                creates or updates incidents. enrich_batch / enrich add the
  *                technical analysis (how, why, response) to records that lack
- *                it, from their source articles. Every call needs WRITE_KEY.
+ *                it, from their source articles. records / revise let an
+ *                editorial pass read and rewrite the text of stored records.
+ *                Every call needs WRITE_KEY.
  *   - doGet()    is the read API for the website. It only ever returns
  *                published incidents and briefings, never the queue.
  *
@@ -121,6 +123,8 @@ function doPost(e) {
       case 'recent': return json_(recentIncidents_(body.days));
       case 'submit': return json_(submit_(body.results));
       case 'enrich': return json_(enrich_(body.results));
+      case 'records': return json_(records_(body.offset, body.limit));
+      case 'revise': return json_(revise_(body.results));
       case 'enqueue': return json_(enqueue_(body.items));
       case 'advisories': return json_(upsertAdvisories_(body.items));
       case 'briefing': return json_(saveBriefing_(body));
@@ -293,15 +297,18 @@ function submit_(results) {
     const fallbackDate = (item.obj.published_at || '').slice(0, 10) || today;
     const drafts = [];
     const dropped = [];
+    const editorial = [];
     if (isAttack) {
       raw.incidents.slice(0, 8).forEach(function (candidate) {
         const s = sanitizeIncident_(candidate, today);
-        if (s.error) dropped.push(s.error);
+        if (s.editorial) editorial.push(s.error);
+        else if (s.error) dropped.push(s.error);
         else drafts.push(s.value);
       });
     } else if (raw.incidents.length) {
       dropped.push('incidents ignored for classification ' + raw.classification);
     }
+    if (editorial.length) return reject('editorial standard: ' + editorial.join('; ') + '. Rewrite and submit this result again');
     if (isAttack && raw.incidents.length && !drafts.length) return reject('no valid incident: ' + dropped.join('; '));
 
     const notes = [];
@@ -402,7 +409,31 @@ function sanitizeIncident_(c, today) {
     if (v.affected_count >= 10000000) v.severity = 'critical';
     else if (v.affected_count >= 100000 && SEVERITY_RANK[v.severity] < SEVERITY_RANK.high) v.severity = 'high';
   }
+  const problem = editorialProblem_(v);
+  if (problem) return { error: org + ': ' + problem, editorial: true };
   return { value: v };
+}
+
+// The written fields of a record. Everything in them follows the editorial standard (sheet/EDITORIAL_STANDARD.md).
+const PROSE_FIELDS = ['description', 'affected_count_note', 'financial_impact_note', 'how_it_happened', 'root_cause', 'response'];
+
+/** The one rule of the editorial standard a machine can check: no em or en dashes in prose. Returns a reason, or ''. */
+function editorialProblem_(obj, fields) {
+  const keys = fields || PROSE_FIELDS;
+  for (let n = 0; n < keys.length; n++) {
+    const v = obj[keys[n]];
+    if (v && /[\u2013\u2014]/.test(String(v))) {
+      return keys[n] + ' contains an em or en dash (use a full stop, comma, colon or brackets, and "to" for ranges)';
+    }
+  }
+  return '';
+}
+
+/** Like longText_, but keeps paragraph breaks (a response can hold dated updates, one per paragraph). */
+function paragraphs_(v, max) {
+  const s = String(v === null || v === undefined ? '' : v).split(/\n\s*\n/)
+    .map(function (p) { return p.replace(/\s+/g, ' ').trim(); }).filter(Boolean).join('\n\n');
+  return s.length < 15 ? '' : truncate_(s, max);
 }
 
 /**
@@ -629,6 +660,8 @@ function enrich_(results) {
     const row = /^CA-\d{6,}$/.test(id) ? findIncident_(incidents, id) : null;
     if (!row) return out.rejected.push({ public_id: id, reason: 'no such record' });
     const t = sanitizeTechnical_(raw, today);
+    const problem = editorialProblem_(t);
+    if (problem) return out.rejected.push({ public_id: id, reason: 'editorial standard: ' + problem });
     if (t.discovered_date && row.obj.attack_date && t.discovered_date < row.obj.attack_date) t.discovered_date = '';
     const patch = technicalPatch_(row.obj, t, today);
     const changed = Object.keys(patch).length > 0;
@@ -639,6 +672,89 @@ function enrich_(results) {
     (changed ? out.updated : out.nothing_new).push(id);
   });
   out.still_waiting = enrichCandidates_(incidents, now).length;
+  return out;
+}
+
+// ===========================================================================
+// Editorial revision of stored records
+// ===========================================================================
+
+/** The written fields of live records (published and in review), in public_id order. Page with {offset, limit}. */
+function records_(offset, limit) {
+  const all = readTable_('incidents').rows.map(function (r) { return r.obj; })
+    .filter(function (i) { return i.status === 'published' || i.status === 'review'; })
+    .sort(function (a, b) { return String(a.public_id).localeCompare(String(b.public_id)); });
+  const o = Math.max(0, Math.floor(Number(offset) || 0));
+  const n = Math.max(1, Math.min(Math.floor(Number(limit) || 50), 100));
+  return {
+    total: all.length, offset: o,
+    records: all.slice(o, o + n).map(function (i) {
+      return {
+        public_id: i.public_id, status: i.status, organisation: i.organisation, category: i.category, verification: i.verification,
+        reported_date: i.reported_date || null, attack_date: i.attack_date || null, threat_actor: i.threat_actor || null,
+        description: i.description, affected_count: num_(i.affected_count), affected_count_note: i.affected_count_note || null,
+        financial_impact_usd: num_(i.financial_impact_usd), financial_impact_note: i.financial_impact_note || null,
+        initial_access: i.initial_access || null, exploited_cves: splitList_(i.exploited_cves, ','),
+        affected_technology: splitList_(i.affected_technology, ';'), how_it_happened: i.how_it_happened || null,
+        root_cause: i.root_cause || null, response: i.response || null, discovered_date: i.discovered_date || null,
+        analysed: !!i.enriched_at,
+      };
+    }),
+  };
+}
+
+/**
+ * Rewrites or clears the written and technical fields of stored records: {results: [{public_id, <field>: <new value>, ...}]}.
+ * Only the fields present change; null, "" or [] clears one. "reenrich": true sends the record back for a new technical
+ * analysis. Facts such as dates of the attack, counts and names are not editable here.
+ */
+function revise_(results) {
+  if (!Array.isArray(results)) throw new Error('results must be an array');
+  const incidents = readTable_('incidents');
+  const today = todayIso_();
+  const now = nowIso_();
+  const out = { updated: [], unchanged: [], reenrich: [], rejected: [] };
+  results.forEach(function (raw) {
+    const id = str_(raw && raw.public_id).toUpperCase();
+    const row = /^CA-\d{6,}$/.test(id) ? findIncident_(incidents, id) : null;
+    const reject = function (reason) { out.rejected.push({ public_id: id, reason: reason }); };
+    if (!row) return reject('no such record');
+    const has = function (k) { return Object.prototype.hasOwnProperty.call(raw, k); };
+    const patch = {};
+    if (has('description')) {
+      patch.description = str_(raw.description, 600);
+      if (patch.description.length < 10) return reject('description too short');
+    }
+    if (has('affected_count_note')) patch.affected_count_note = str_(raw.affected_count_note, 300);
+    if (has('financial_impact_note')) patch.financial_impact_note = str_(raw.financial_impact_note, 300);
+    if (has('how_it_happened')) patch.how_it_happened = longText_(raw.how_it_happened, 900);
+    if (has('root_cause')) patch.root_cause = longText_(raw.root_cause, 500);
+    if (has('response')) patch.response = paragraphs_(raw.response, 2000);
+    if (has('initial_access')) patch.initial_access = oneOf_(raw.initial_access, ENUMS.initialAccess, '');
+    if (has('exploited_cves')) {
+      patch.exploited_cves = extractCves_((Array.isArray(raw.exploited_cves) ? raw.exploited_cves : []).join(' ')).slice(0, 20).join(', ');
+    }
+    if (has('affected_technology')) {
+      patch.affected_technology = uniqueText_((Array.isArray(raw.affected_technology) ? raw.affected_technology : [])
+        .map(function (s) { return str_(s, 80); }).filter(function (s) { return s.length >= 2; })).slice(0, 10).join('; ');
+    }
+    if (has('discovered_date')) {
+      let d = date_(raw.discovered_date);
+      if (d > today || (d && row.obj.attack_date && d < String(row.obj.attack_date))) d = '';
+      patch.discovered_date = d;
+    }
+    const problem = editorialProblem_(patch);
+    if (problem) return reject('editorial standard: ' + problem);
+    Object.keys(patch).forEach(function (k) {
+      const before = row.obj[k] === null || row.obj[k] === undefined ? '' : String(row.obj[k]);
+      if (String(patch[k]) === before) delete patch[k];
+    });
+    const changed = Object.keys(patch).length > 0;
+    if (changed) patch.updated_at = now;
+    if (raw.reenrich === true) { patch.enriched_at = ''; patch.enrich_lease_until = ''; out.reenrich.push(id); }
+    if (Object.keys(patch).length) setCells_(incidents, row.row, patch);
+    (changed ? out.updated : out.unchanged).push(id);
+  });
   return out;
 }
 
@@ -686,6 +802,12 @@ function upsertAdvisories_(items) {
 
 function saveBriefing_(b) {
   if (!date_(b.edition_date) || !str_(b.title) || !Array.isArray(b.items)) throw new Error('briefing needs edition_date, title and items');
+  const texts = { title: b.title, summary: b.summary };
+  b.items.forEach(function (it, n) {
+    ['headline', 'what_happened', 'impact', 'why_noteworthy'].forEach(function (k) { if (it) texts['item ' + (n + 1) + ' ' + k] = it[k]; });
+  });
+  const problem = editorialProblem_(texts, Object.keys(texts));
+  if (problem) throw new Error('editorial standard: ' + problem + '. Rewrite and send the briefing again');
   const t = readTable_('briefings');
   const row = {
     edition_date: b.edition_date, status: b.status === 'draft' ? 'draft' : 'published', title: str_(b.title, 300),

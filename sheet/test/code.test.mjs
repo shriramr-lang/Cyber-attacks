@@ -311,6 +311,64 @@ test("enrich_batch hands out records with their articles, and enrich saves the a
   assert.match(get(api, "site").incidents[0].how_it_happened, /unpatched VPN appliance/);
 });
 
+test("the sheet refuses prose with em or en dashes, without losing the article", () => {
+  const { api, sheets } = seededContext();
+  post(api, { action: "collect" });
+  const urls = post(api, { action: "next_batch", limit: 10 }).items.map((i) => i.url);
+  const url = urls.find((u) => u.includes("northwind-ransomware"));
+  const dashed = post(api, { action: "submit", results: [{ url, classification: "confirmed_attack", advisory: null,
+    incidents: [incident({}), incident({ organisation_name: "Contoso Clinics", description: "Contoso Clinics said attackers were in its network on 16\u201317 March." })] }] });
+  assert.equal(dashed.accepted, 0);
+  assert.match(dashed.rejected[0].reason, /editorial standard: Contoso Clinics: description contains an em or en dash/);
+  assert.equal(sheets.get("incidents").objects().length, 0, "nothing is half-stored");
+  const fixed = post(api, { action: "submit", results: [{ url, classification: "confirmed_attack", advisory: null,
+    incidents: [incident({}), incident({ organisation_name: "Contoso Clinics", description: "Contoso Clinics said attackers were in its network from 16 to 17 March." })] }] });
+  assert.equal(fixed.accepted, 1, "the same article goes through once it is rewritten");
+  assert.equal(sheets.get("incidents").objects().length, 2);
+
+  const enriched = post(api, { action: "enrich", results: [{ public_id: "CA-000001", response: "Northwind took systems offline \u2014 and called the police." }] });
+  assert.match(enriched.rejected[0].reason, /editorial standard: response contains/);
+  assert.match(post(api, { action: "briefing", edition_date: today, title: "Northwind \u2014 ransomware", items: [] }).error, /editorial standard: title/);
+});
+
+test("records lists the text of live records, and revise rewrites, clears or re-opens it", () => {
+  const { api, sheets } = seededContext();
+  post(api, { action: "collect" });
+  const urls = post(api, { action: "next_batch", limit: 10 }).items.map((i) => i.url);
+  const url = (part) => urls.find((u) => u.includes(part));
+  post(api, { action: "submit", results: [
+    { url: url("northwind-ransomware"), classification: "confirmed_attack", advisory: null, incidents: [incident({ ...technical })] },
+    { url: url("fabrikam-claim"), classification: "alleged_attack", advisory: null, incidents: [incident({ organisation_name: "Fabrikam Logistics" })] },
+  ] });
+  const page = post(api, { action: "records", offset: 0, limit: 1 });
+  assert.equal(page.total, 2);
+  assert.deepEqual(page.records.map((r) => r.public_id), ["CA-000001"]);
+  assert.equal(page.records[0].how_it_happened, technical.how_it_happened);
+  assert.deepEqual(page.records[0].affected_technology, ["Citrix NetScaler"]);
+  assert.equal(page.records[0].analysed, true);
+  assert.equal(post(api, { action: "records", offset: 1 }).records[0].status, "review");
+
+  const out = post(api, { action: "revise", results: [
+    { public_id: "CA-000001", description: "Northwind Health said ransomware forced it to take clinic systems offline.", affected_technology: [],
+      response: "Northwind isolated its systems.\n\nUpdate 2026-12-03: Northwind reset all staff passwords.", root_cause: technical.root_cause },
+    { public_id: "CA-000002", reenrich: true },
+    { public_id: "CA-000001", how_it_happened: "Attackers got in on 16\u201317 March through a VPN flaw." },
+    { public_id: "CA-000003", description: "A record that does not exist." },
+  ] });
+  assert.deepEqual(out.updated, ["CA-000001"]);
+  assert.deepEqual(out.unchanged, ["CA-000002"]);
+  assert.deepEqual(out.reenrich, ["CA-000002"]);
+  assert.match(out.rejected[0].reason, /editorial standard: how_it_happened/);
+  assert.equal(out.rejected[1].reason, "no such record");
+  const [n, f] = sheets.get("incidents").objects();
+  assert.equal(n.description, "Northwind Health said ransomware forced it to take clinic systems offline.");
+  assert.equal(n.affected_technology, "", "an empty list clears the field");
+  assert.equal(n.response, "Northwind isolated its systems.\n\nUpdate 2026-12-03: Northwind reset all staff passwords.", "paragraphs are kept");
+  assert.equal(n.how_it_happened, technical.how_it_happened, "a rejected revision changes nothing");
+  assert.equal(f.enriched_at, "", "re-opened for a new technical analysis");
+  assert.deepEqual(post(api, { action: "enrich_batch", limit: 5 }).records.map((r) => r.public_id), ["CA-000002"]);
+});
+
 test("collect fetches the article itself when the feed only has a teaser", () => {
   const day = new Date().toUTCString();
   const rss = `<?xml version="1.0"?><rss version="2.0"><channel><title>T</title>

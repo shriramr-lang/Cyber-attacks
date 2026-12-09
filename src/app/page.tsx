@@ -54,7 +54,7 @@ export default async function HomePage() {
           {stats.map((s, i) => (
             <div key={s.label} className={`flex flex-col-reverse gap-1 border-b border-rule py-5 sm:border-b-0 sm:py-6 ${i > 0 ? "sm:border-l sm:pl-6" : ""} sm:pr-6`}>
               <dt className="label text-muted-strong">{s.label}</dt>
-              <dd className="mono text-stat tracking-[-0.03em]">{s.value === undefined ? "—" : formatNumber(s.value)}</dd>
+              <dd className="mono text-stat tracking-[-0.03em]">{s.value === undefined ? "No data" : formatNumber(s.value)}</dd>
             </div>
           ))}
         </dl>
@@ -64,7 +64,7 @@ export default async function HomePage() {
           </p>
           {briefing && (
             <Link href={`/briefing/${briefing.edition_date}`} className="label group text-ink">
-              The Daily Briefing · {formatDate(briefing.edition_date).toUpperCase()} <span className="text-accent transition-transform group-hover:translate-x-0.5 inline-block">→</span>
+              The daily briefing · {formatDate(briefing.edition_date).toUpperCase()} <span className="text-accent transition-transform group-hover:translate-x-0.5 inline-block">→</span>
             </Link>
           )}
         </div>
@@ -75,10 +75,10 @@ export default async function HomePage() {
         )}
       </section>
 
-      {/* 01 The Cyber Cloud */}
+      {/* 01 The cyber cloud */}
       <section className="container-page" aria-labelledby="cloud-title">
-        <SectionHeading index="01" title="The Cyber Cloud" id="cloud-title">
-          Every circle is one publicly reported cyberattack in the database. Hover to see what happened; click to open the record.
+        <SectionHeading index="01" title="The cyber cloud" id="cloud-title">
+          Every circle is one publicly reported cyberattack in the database. Hover to see what happened, and click to open the record.
         </SectionHeading>
         <LazyCloud />
       </section>
@@ -138,7 +138,7 @@ export default async function HomePage() {
             </Link>
           }
         >
-          Counts of publicly reported incidents in the database &mdash; not a measure of every attack that happens.
+          Counts of publicly reported incidents in the database. Many attacks are never reported, so they do not appear here.
         </SectionHeading>
         <LazyTrends />
       </section>

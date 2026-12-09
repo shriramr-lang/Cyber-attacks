@@ -11,7 +11,7 @@ export function RefreshIndicator({ status }: { status: SiteStatus | null }) {
   const title = running
     ? "The daily refresh is running now."
     : last
-      ? fresh ? `Data refreshed ${formatDateTime(last)}. Refreshed every 24 hours.` : `Last refresh ${formatDateTime(last)} — more than a day ago.`
+      ? fresh ? `Data refreshed ${formatDateTime(last)}. Refreshed every 24 hours.` : `Last refresh ${formatDateTime(last)}, more than a day ago.`
       : "No refresh has completed yet.";
   return (
     <span className="label inline-flex items-center gap-2 text-muted-strong" title={title}>

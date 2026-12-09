@@ -67,7 +67,7 @@ export function AnalyticsView() {
     <div>
       <div className="sticky top-0 z-20 -mx-4 flex flex-col gap-3 border-b border-rule bg-paper/95 px-4 py-4 backdrop-blur sm:mx-0 sm:flex-row sm:items-center sm:justify-between sm:px-0">
         <p className="mono text-[0.8125rem] text-muted-strong">
-          {v ? (range === "all" ? `All records since ${v.coverage ? formatDate(v.coverage) : "—"}` : `Reported in the last ${rangeLabel}`) : "Loading…"}
+          {v ? (range === "all" ? (v.coverage ? `All records since ${formatDate(v.coverage)}` : "All records") : `Reported in the last ${rangeLabel}`) : "Loading…"}
         </p>
         <RangeSwitch value={range} onChange={setRange} label="Date range" />
       </div>
@@ -91,7 +91,7 @@ export function AnalyticsView() {
 
           <div className="mt-14 grid gap-x-14 gap-y-16 lg:grid-cols-2">
             <Chart n="01" title="Cyberattacks reported over time" wide
-              note={v.coverage ? `Records begin ${formatDate(v.coverage)}.${v.series.some((d) => d.value === null) ? " Hatched periods are before records begin: no data, not zero." : ""}` : undefined}>
+              note={v.coverage ? `Records begin ${formatDate(v.coverage)}.${v.series.some((d) => d.value === null) ? " Hatched periods are before records begin and have no data." : ""}` : undefined}>
               <TimeBars data={v.series} title="Cyberattacks reported over time" height={260} />
             </Chart>
 
@@ -113,7 +113,7 @@ export function AnalyticsView() {
             </Chart>
 
             <Chart n="06" title="Most frequently reported threat actors"
-              note={`${plural(v.actors.unattributed, "incident")} (${pct(v.actors.unattributed, v.e.length)}) have no publicly reported attribution. Claims by criminal groups are counted as reported, not confirmed.`}>
+              note={`${plural(v.actors.unattributed, "incident")} (${pct(v.actors.unattributed, v.e.length)}) have no publicly reported attribution. Claims by criminal groups are counted as reported. They are not confirmed.`}>
               <BarList items={v.actors.items} title="Most frequently reported threat actors" empty="No incidents in this period have a publicly reported attribution." />
             </Chart>
 
@@ -139,7 +139,7 @@ export function AnalyticsView() {
             </Chart>
 
             <Chart n="08" title="Reported financial impact over time" wide
-              note={`Financial impact was disclosed for ${formatNumber(v.financialCount)} of ${plural(v.e.length, "incident")} (${pct(v.financialCount, v.e.length)}), totalling ${formatUsd(v.financialTotal, true)}.${v.financialSeries.some((d) => d.value === null) ? " Hatched periods have no disclosed figures — not zero losses." : ""} Figures are as reported, in US dollars.`}>
+              note={`Financial impact was disclosed for ${formatNumber(v.financialCount)} of ${plural(v.e.length, "incident")} (${pct(v.financialCount, v.e.length)}), totalling ${formatUsd(v.financialTotal, true)}.${v.financialSeries.some((d) => d.value === null) ? " Hatched periods have no disclosed figures. They do not mean zero losses." : ""} Figures are as reported, in US dollars.`}>
               <TimeBars data={v.financialSeries} title="Reported financial impact over time" format={(n) => formatUsd(n, true)} unit="reported" height={220} />
             </Chart>
 

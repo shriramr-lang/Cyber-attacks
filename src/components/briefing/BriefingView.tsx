@@ -12,7 +12,7 @@ export function BriefingView({ briefing }: { briefing: Briefing }) {
   return (
     <article>
       <header className="border-b border-ink pb-10">
-        <p className="label text-accent">The Daily Briefing</p>
+        <p className="label text-accent">The daily briefing</p>
         <p className="mono mt-4 text-lg text-muted-strong">
           <time dateTime={briefing.edition_date}>{longDate(briefing.edition_date)}</time>
         </p>
@@ -63,7 +63,7 @@ export function BriefingView({ briefing }: { briefing: Briefing }) {
       </ol>
       <p className="mt-6 max-w-2xl text-[0.8125rem] leading-relaxed text-muted-strong">
         {briefing.generator === "llm"
-          ? "Drafted by a language model using only the sourced facts in each incident record, then reviewed by an editor before publication."
+          ? "Written by a language model using only the sourced facts in each incident record."
           : briefing.generator === "manual"
             ? "Written by an editor from the sourced facts in each incident record."
             : "Compiled automatically from the sourced facts in each incident record and reviewed by an editor before publication."}{" "}

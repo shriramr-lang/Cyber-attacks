@@ -23,7 +23,7 @@ export default async function SourcesPage() {
     <>
     <StaticPage
       title="Data sources"
-      lead="The source registry: what the daily pipeline reads, how, and whether it worked last time."
+      lead="These are the sources the daily pipeline reads, how it reads them and whether the last fetch worked."
     >
       <p>
         Sources are read through their official feeds and APIs, within their terms of use. Cyberattacks.fyi stores structured facts and links
@@ -81,7 +81,7 @@ function SourceTable({ sources }: { sources: PublicSource[] }) {
                       <span className="text-muted-strong">Not fetched yet</span>
                     )}
                   </td>
-                  <td className="mono py-3 text-[0.8125rem] text-muted-strong">{s.last_success_at ? formatDateTime(s.last_success_at) : "—"}</td>
+                  <td className="mono py-3 text-[0.8125rem] text-muted-strong">{s.last_success_at ? formatDateTime(s.last_success_at) : "Never"}</td>
                 </tr>
               ))}
             </tbody>

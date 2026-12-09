@@ -6,7 +6,7 @@ import { getBriefingArchive, getLatestBriefing } from "@/lib/data";
 
 export const revalidate = 300;
 export const metadata: Metadata = {
-  title: "The Daily Briefing",
+  title: "The daily briefing",
   description: "A short, factual daily summary of the most significant publicly reported cyber incidents, with links to the original reporting.",
   alternates: { canonical: "/briefing" },
 };
@@ -15,7 +15,7 @@ export default async function BriefingPage() {
   if (!isConfigured) {
     return (
       <div className="container-page pt-14">
-        <h1 className="text-headline font-medium uppercase">The Daily Briefing</h1>
+        <h1 className="text-headline font-medium uppercase">The daily briefing</h1>
         <div className="mt-10"><NotConfigured what="briefings" /></div>
       </div>
     );
@@ -28,9 +28,9 @@ export default async function BriefingPage() {
           <BriefingView briefing={latest} />
         ) : (
           <>
-            <p className="label text-accent">The Daily Briefing</p>
+            <p className="label text-accent">The daily briefing</p>
             <h1 className="mt-3 text-headline font-medium uppercase">No edition yet</h1>
-            <EmptyState title="The first Daily Briefing has not been published.">
+            <EmptyState title="The first daily briefing has not been published.">
               Each day the pipeline writes a short briefing from that day&rsquo;s newly published incidents, once at least two have been
               published.
             </EmptyState>

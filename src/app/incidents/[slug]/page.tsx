@@ -144,8 +144,8 @@ export default async function IncidentPage({ params }: Props) {
             {i.threat_actor_name ? (
               <>
                 <Link href={`/database?actor=${encodeURIComponent(i.threat_actor_name)}`} className="link font-medium">{i.threat_actor_name}</Link>
-                {" — "}
-                {i.attribution_basis ? ATTRIBUTION_LABEL[i.attribution_basis] : "basis not stated"}.
+                {": "}
+                {i.attribution_basis ? ATTRIBUTION_LABEL[i.attribution_basis].toLowerCase() : "basis not stated"}.
                 {i.attribution_basis === "claimed_by_actor" && " A claim by a criminal group is not independent confirmation."}
               </>
             ) : (
@@ -380,7 +380,7 @@ function History({ revisions }: { revisions: Revision[] }) {
               <span className="mono text-[0.8125rem] text-muted-strong">{formatDate(r.created_at)}</span>
               <span>
                 {REVISION_LABEL[r.kind] ?? r.kind}
-                {fields.length > 0 && <span className="text-muted-strong"> — {fields.join(", ")}</span>}
+                {fields.length > 0 && <span className="text-muted-strong">: {fields.join(", ")}</span>}
                 {r.source_url && (
                   <>
                     {" · "}

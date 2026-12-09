@@ -22,7 +22,7 @@ export const metadata: Metadata = DEMO_MODE
     }
   : {
       metadataBase: new URL(SITE_URL),
-      title: { default: `${SITE_NAME} — The world is getting hacked`, template: `%s · ${SITE_NAME}` },
+      title: { default: `${SITE_NAME}: the world is getting hacked`, template: `%s · ${SITE_NAME}` },
       description: SITE_DESCRIPTION,
       applicationName: SITE_NAME,
       alternates: { canonical: "/" },

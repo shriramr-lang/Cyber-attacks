@@ -13,7 +13,7 @@ export default function DisclaimerPage() {
     <StaticPage title="Disclaimer">
       <p>
         Cyberattacks.fyi summarises information that has already been made public by news organisations, researchers, companies and
-        government bodies. Each record links to its sources; the sources, not this site, are the authority on what was reported.
+        government bodies. Each record links to its sources, and those sources are the authority on what was reported.
       </p>
       <ul>
         <li>
@@ -38,7 +38,7 @@ export default function DisclaimerPage() {
         </li>
       </ul>
       <p>
-        Organisations named in a record can request a correction or an update &mdash; for example when an incident has been resolved or a
+        Organisations named in a record can request a correction or an update, for example when an incident has been resolved or a
         claim has been disproved. See <Link href="/contact">Contact</Link>.
       </p>
     </StaticPage>

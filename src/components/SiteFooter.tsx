@@ -10,7 +10,7 @@ const LINKS = [
   { href: "/disclaimer", label: "Disclaimer" },
 ];
 const MORE = [
-  { href: "/briefing", label: "The Daily Briefing" },
+  { href: "/briefing", label: "The daily briefing" },
   { href: "/advisories", label: "Vulnerabilities & advisories" },
 ];
 
@@ -24,8 +24,8 @@ export function SiteFooter() {
             {SITE_NAME}
           </div>
           <p className="mt-4 max-w-sm text-sm text-muted-strong">
-            A public record of the internet&rsquo;s security incidents. Updated daily. Covers publicly reported incidents only &mdash; not
-            every attack that happens worldwide.
+            A public record of the internet&rsquo;s security incidents, updated every day. It covers publicly reported incidents only, so
+            many attacks never appear here.
           </p>
         </div>
         <nav aria-label="Footer" className="md:col-span-7 grid grid-cols-2 gap-8 sm:grid-cols-3">

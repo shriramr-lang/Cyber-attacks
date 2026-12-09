@@ -10,7 +10,7 @@ import { SEVERITY_LABEL } from "@/lib/taxonomy";
 
 export const metadata: Metadata = {
   title: "Vulnerabilities & advisories",
-  description: "Software vulnerabilities and security advisories from CISA, NIST NVD and other official sources — kept separate from confirmed attacks.",
+  description: "Software vulnerabilities and security advisories from CISA, NIST NVD and other official sources, kept separate from confirmed attacks.",
   alternates: { canonical: "/advisories" },
 };
 
