@@ -38,9 +38,9 @@ export function Pagination({
       <ul className="flex items-center gap-1">
         <li>
           {page > 1 ? (
-            <Link href={href(page - 1)} className="label px-3 py-2 hover:text-accent" rel="prev">← Prev</Link>
+            <Link href={href(page - 1)} className="mono px-2 py-1 text-[0.875rem]" rel="prev">Previous</Link>
           ) : (
-            <span className="label px-3 py-2 text-muted" aria-disabled="true">← Prev</span>
+            <span className="mono px-2 py-1 text-[0.875rem] text-muted" aria-disabled="true">Previous</span>
           )}
         </li>
         {items.map((p, i) =>
@@ -51,7 +51,7 @@ export function Pagination({
               <Link
                 href={href(p)}
                 aria-current={p === page ? "page" : undefined}
-                className={`mono inline-block min-w-9 px-2 py-2 text-center text-[0.8125rem] ${p === page ? "text-ink shadow-[inset_0_-2px_0_#F15A24]" : "text-muted-strong hover:text-accent"}`}
+                className={`mono inline-block min-w-8 px-2 py-1 text-center text-[0.875rem] ${p === page ? "bg-ink font-bold text-paper no-underline" : ""}`}
               >
                 {p}
               </Link>
@@ -60,9 +60,9 @@ export function Pagination({
         )}
         <li>
           {page < pages ? (
-            <Link href={href(page + 1)} className="label px-3 py-2 hover:text-accent" rel="next">Next →</Link>
+            <Link href={href(page + 1)} className="mono px-2 py-1 text-[0.875rem]" rel="next">Next</Link>
           ) : (
-            <span className="label px-3 py-2 text-muted" aria-disabled="true">Next →</span>
+            <span className="mono px-2 py-1 text-[0.875rem] text-muted" aria-disabled="true">Next</span>
           )}
         </li>
       </ul>

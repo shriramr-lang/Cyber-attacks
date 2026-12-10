@@ -42,29 +42,25 @@ export default async function HomePage() {
       )}
 
       {/* Hero */}
-      <section className="container-page pb-16 pt-14 sm:pt-20 lg:pb-24 lg:pt-28">
-        <h1 className="text-display font-medium uppercase">
-          The world is
-          <br />
-          getting hacked<span className="text-accent">.</span>
-        </h1>
-        <p className="mt-6 max-w-xl text-lg text-muted-strong sm:text-xl">A public record of cyberattacks happening around the world.</p>
+      <section className="container-page pb-12 pt-8 sm:pt-12">
+        <h1 className="text-display font-bold">The world is getting hacked</h1>
+        <p className="mt-4 max-w-xl text-lg sm:text-xl">A public record of cyberattacks happening around the world.</p>
 
-        <dl className="mt-14 grid grid-cols-1 border-t border-ink sm:grid-cols-3">
+        <dl className="mt-8 grid grid-cols-1 border-2 border-ink sm:grid-cols-3">
           {stats.map((s, i) => (
-            <div key={s.label} className={`flex flex-col-reverse gap-1 border-b border-rule py-5 sm:border-b-0 sm:py-6 ${i > 0 ? "sm:border-l sm:pl-6" : ""} sm:pr-6`}>
-              <dt className="label text-muted-strong">{s.label}</dt>
-              <dd className="mono text-stat tracking-[-0.03em]">{s.value === undefined ? "No data" : formatNumber(s.value)}</dd>
+            <div key={s.label} className={`flex flex-col-reverse gap-1 p-4 ${i > 0 ? "border-t-2 border-ink sm:border-l-2 sm:border-t-0" : ""}`}>
+              <dt className="label">{s.label}</dt>
+              <dd className="mono text-stat font-bold">{s.value === undefined ? "No data" : formatNumber(s.value)}</dd>
             </div>
           ))}
         </dl>
-        <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <p className="label text-muted-strong">
-            Last updated: {status?.last_refreshed_at ? formatDateTime(status.last_refreshed_at).toUpperCase() : "awaiting first refresh"}
+        <div className="mt-3 flex flex-col gap-1 text-sm sm:flex-row sm:items-baseline sm:justify-between">
+          <p className="mono">
+            Last updated: {status?.last_refreshed_at ? formatDateTime(status.last_refreshed_at) : "awaiting first refresh"}
           </p>
           {briefing && (
-            <Link href={`/briefing/${briefing.edition_date}`} className="label group text-ink">
-              The daily briefing · {formatDate(briefing.edition_date).toUpperCase()} <span className="text-accent transition-transform group-hover:translate-x-0.5 inline-block">→</span>
+            <Link href={`/briefing/${briefing.edition_date}`} className="font-bold">
+              Read the daily briefing for {formatDate(briefing.edition_date)}
             </Link>
           )}
         </div>
@@ -77,21 +73,21 @@ export default async function HomePage() {
 
       {/* 01 The cyber cloud */}
       <section className="container-page" aria-labelledby="cloud-title">
-        <SectionHeading index="01" title="The cyber cloud" id="cloud-title">
+        <SectionHeading title="The cyber cloud" id="cloud-title">
           Every circle is one publicly reported cyberattack in the database. Hover to see what happened, and click to open the record.
         </SectionHeading>
         <LazyCloud />
       </section>
 
       {/* 02 Recently reported */}
-      <section className="container-page mt-24" aria-labelledby="recent-title">
+      <section className="container-page mt-16" aria-labelledby="recent-title">
         <SectionHeading
-          index="02"
+         
           title="Recently reported"
           id="recent-title"
           aside={
             <Link href="/database" className="btn">
-              Explore the full database <span aria-hidden="true">→</span>
+              Explore the full database
             </Link>
           }
         />
@@ -106,17 +102,17 @@ export default async function HomePage() {
             )
           )}
           {recent.length > 0 && (
-            <p className="mt-3 flex items-center gap-2 text-[0.8125rem] text-muted-strong">
-              <span className="inline-block h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" /> Reported in the last 7 days
+            <p className="mt-2 text-[0.8125rem]">
+              <span className="font-bold text-accent">New</span> means reported in the last 7 days.
             </p>
           )}
         </div>
       </section>
 
       {/* 03 Global overview */}
-      <section className="dark-section mt-24 bg-ink py-20 text-paper" aria-labelledby="map-title">
+      <section className="dark-section mt-16 bg-ink py-12 text-paper" aria-labelledby="map-title">
         <div className="container-page">
-          <SectionHeading index="03" title="Global overview" id="map-title">
+          <SectionHeading title="Global overview" id="map-title">
             Where publicly reported incidents have hit. Reporting is uneven across countries and languages, so the map reflects coverage
             as much as attacks.
           </SectionHeading>
@@ -127,14 +123,14 @@ export default async function HomePage() {
       </section>
 
       {/* 04 Trends */}
-      <section className="container-page mt-24" aria-labelledby="trends-title">
+      <section className="container-page mt-16" aria-labelledby="trends-title">
         <SectionHeading
-          index="04"
+         
           title="Trends"
           id="trends-title"
           aside={
-            <Link href="/analytics" className="btn btn-quiet">
-              More in Analytics <span aria-hidden="true">→</span>
+            <Link href="/analytics" className="btn">
+              More in Analytics
             </Link>
           }
         >

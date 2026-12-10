@@ -83,39 +83,39 @@ export default async function IncidentPage({ params }: Props) {
   };
 
   return (
-    <article className="container-page pt-10 sm:pt-14">
+    <article className="container-page pt-6 sm:pt-8">
       {!DEMO_MODE && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       )}
-      <nav aria-label="Breadcrumb" className="label text-muted-strong">
-        <Link href="/database" className="hover:text-accent">The database</Link>
+      <nav aria-label="Breadcrumb" className="mono text-sm">
+        <Link href="/database">The database</Link>
         <span aria-hidden="true"> / </span>
         <span aria-current="page">{i.public_id}</span>
       </nav>
 
-      <header className="mt-8 border-b border-ink pb-10">
-        <p className="label flex flex-wrap gap-x-3 gap-y-1 text-muted-strong">
+      <header className="mt-4 border-b-4 border-ink pb-6">
+        <p className="label flex flex-wrap gap-x-2 gap-y-1">
           {DEMO_MODE && (
             <>
               <span className="text-accent">Fictional demo record</span>
-              <span aria-hidden="true">·</span>
+              <span aria-hidden="true">|</span>
             </>
           )}
           <span>{CATEGORY_LABEL[i.category]}</span>
-          <span aria-hidden="true">·</span>
+          <span aria-hidden="true">|</span>
           <span className={i.verification_status === "confirmed" ? "text-ink" : ""}>{VERIFICATION_LABEL[i.verification_status]}</span>
           {i.severity !== "unknown" && (
             <>
-              <span aria-hidden="true">·</span>
+              <span aria-hidden="true">|</span>
               <span className={i.severity === "critical" ? "text-accent" : ""}>{SEVERITY_LABEL[i.severity]} severity</span>
             </>
           )}
         </p>
-        <h1 className="mt-4 max-w-5xl text-headline font-medium">{i.organisation_name}</h1>
-        <p className="mt-5 text-lg text-muted-strong">
-          {[i.country_name ?? "Country not disclosed", industry ?? "Industry not disclosed"].join(" · ")}
+        <h1 className="mt-2 max-w-5xl text-headline font-bold">{i.organisation_name}</h1>
+        <p className="mt-3 text-lg">
+          {[i.country_name ?? "Country not disclosed", industry ?? "Industry not disclosed"].join(", ")}
         </p>
-        <dl className="mt-8 grid grid-cols-2 gap-6 sm:grid-cols-4">
+        <dl className="mt-5 grid grid-cols-2 border-2 border-ink sm:grid-cols-4">
           <KeyDate label="Date of attack" value={i.attack_date ? formatDate(i.attack_date, i.attack_date_precision) : NOT_DISCLOSED} muted={!i.attack_date} />
           <KeyDate label="Date reported" value={formatDate(i.reported_date)} />
           <KeyDate label="Affected individuals" value={i.affected_count !== null ? formatNumber(i.affected_count) : NOT_DISCLOSED} muted={i.affected_count === null} />
@@ -123,24 +123,24 @@ export default async function IncidentPage({ params }: Props) {
         </dl>
       </header>
 
-      <div className="mt-12 grid gap-14 lg:grid-cols-12">
+      <div className="mt-8 grid gap-10 lg:grid-cols-12">
         <div className="lg:col-span-7">
           {i.verification_status !== "confirmed" && (
-            <p className="mb-8 border-l-2 border-accent pl-4 text-[0.9375rem] leading-relaxed">
+            <p className="mb-6 border-2 border-ink bg-mark p-3 text-[0.9375rem]">
               <strong className="font-medium">{verification.label}.</strong> {verification.description}
               {i.verification_status === "alleged" && " The details below describe the claim, not established facts."}
             </p>
           )}
-          <h2 className="label text-muted-strong">What happened</h2>
-          <p className="mt-3 text-xl leading-relaxed sm:text-2xl sm:leading-snug">{i.description}</p>
+          <h2 className="border-b-2 border-ink pb-1 text-lg font-bold">What happened</h2>
+          <p className="mt-2 text-xl sm:text-2xl">{i.description}</p>
 
           <Technical incident={i} />
 
-          <h2 className="label mt-12 text-muted-strong">Known impact</h2>
+          <h2 className="mt-8 border-b-2 border-ink pb-1 text-lg font-bold">Known impact</h2>
           <ImpactText incident={i} />
 
-          <h2 className="label mt-12 text-muted-strong">Attribution</h2>
-          <p className="mt-3 leading-relaxed">
+          <h2 className="mt-8 border-b-2 border-ink pb-1 text-lg font-bold">Attribution</h2>
+          <p className="mt-2">
             {i.threat_actor_name ? (
               <>
                 <Link href={`/database?actor=${encodeURIComponent(i.threat_actor_name)}`} className="link font-medium">{i.threat_actor_name}</Link>
@@ -157,8 +157,8 @@ export default async function IncidentPage({ params }: Props) {
         </div>
 
         <aside className="lg:col-span-4 lg:col-start-9">
-          <h2 className="label text-muted-strong">Record</h2>
-          <dl className="mt-3 border-t border-ink text-sm">
+          <h2 className="pb-1 text-lg font-bold">Record</h2>
+          <dl className="border-2 border-ink text-sm">
             <Fact label="Record ID" mono>{i.public_id}</Fact>
             <Fact label="Organisation">{i.organisation_name}</Fact>
             <Fact label="Organisation type">{ORGANISATION_TYPE_LABEL[i.organisation_type]}</Fact>
@@ -184,21 +184,21 @@ export default async function IncidentPage({ params }: Props) {
             <Fact label="Date detected" mono>{i.technical?.discovered_date ? formatDate(i.technical.discovered_date) : null}</Fact>
             <Fact label="Last updated" mono>{formatDateTime(i.updated_at)}</Fact>
           </dl>
-          <Link href="/methodology" className="label mt-4 inline-block text-muted-strong hover:text-accent">How records are verified →</Link>
+          <Link href="/methodology" className="mt-3 inline-block text-sm">How records are verified</Link>
         </aside>
       </div>
 
       {revisions.length > 0 && <History revisions={revisions} />}
 
       {related.sameOrg.length > 0 && (
-        <section className="mt-20">
-          <h2 className="label border-t border-ink pt-4 text-muted-strong">Other incidents involving {i.organisation_name}</h2>
+        <section className="mt-12">
+          <h2 className="border-t-4 border-ink pt-2 text-xl font-bold">Other incidents involving {i.organisation_name}</h2>
           <div className="mt-2"><IncidentTable rows={related.sameOrg} caption={`Other incidents involving ${i.organisation_name}`} /></div>
         </section>
       )}
       {related.sameActor.length > 0 && i.threat_actor_name && (
-        <section className="mt-16">
-          <h2 className="label border-t border-ink pt-4 text-muted-strong">Other incidents attributed to {i.threat_actor_name}</h2>
+        <section className="mt-10">
+          <h2 className="border-t-4 border-ink pt-2 text-xl font-bold">Other incidents attributed to {i.threat_actor_name}</h2>
           <div className="mt-2"><IncidentTable rows={related.sameActor} caption={`Other incidents attributed to ${i.threat_actor_name}`} /></div>
         </section>
       )}
@@ -208,9 +208,9 @@ export default async function IncidentPage({ params }: Props) {
 
 function KeyDate({ label, value, muted = false }: { label: string; value: string; muted?: boolean }) {
   return (
-    <div>
-      <dt className="label text-muted-strong">{label}</dt>
-      <dd className={`mono mt-1 text-lg ${muted ? "text-muted-strong" : ""}`}>{value}</dd>
+    <div className="border border-ink p-3">
+      <dt className="label">{label}</dt>
+      <dd className={`mono mt-1 text-lg font-bold ${muted ? "font-normal text-muted-strong" : ""}`}>{value}</dd>
     </div>
   );
 }
@@ -218,9 +218,9 @@ function KeyDate({ label, value, muted = false }: { label: string; value: string
 function Fact({ label, children, mono = false }: { label: string; children: React.ReactNode; mono?: boolean }) {
   const empty = children === null || children === undefined || children === "";
   return (
-    <div className="grid grid-cols-[9.5rem_1fr] gap-3 border-b border-rule py-2.5">
-      <dt className="text-muted-strong">{label}</dt>
-      <dd className={`${mono && !empty ? "mono" : ""} ${empty ? "text-muted-strong" : ""}`}>{empty ? NOT_DISCLOSED : children}</dd>
+    <div className="grid grid-cols-[9.5rem_1fr] border-b border-ink last:border-b-0">
+      <dt className="border-r border-ink bg-surface px-2 py-1.5 font-bold">{label}</dt>
+      <dd className={`px-2 py-1.5 ${mono && !empty ? "mono" : ""} ${empty ? "text-muted-strong" : ""}`}>{empty ? NOT_DISCLOSED : children}</dd>
     </div>
   );
 }
@@ -253,14 +253,14 @@ function Technical({ incident: i }: { incident: Incident }) {
   const tags: React.ReactNode[] = [];
   if (t?.initial_access) tags.push(<span key="a">Initial access: <span className="text-ink">{INITIAL_ACCESS_LABEL[t.initial_access]}</span></span>);
   if (t?.exploited_cves.length) tags.push(<span key="c" className="mono"><CveLinks cves={t.exploited_cves} /></span>);
-  if (t?.affected_technology.length) tags.push(<span key="t">{t.affected_technology.join(" · ")}</span>);
+  if (t?.affected_technology.length) tags.push(<span key="t">{t.affected_technology.join(", ")}</span>);
   const response = (t?.response ?? "").split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
   return (
     <>
-      <h2 className="label mt-12 text-muted-strong">How it happened</h2>
+      <h2 className="mt-8 border-b-2 border-ink pb-1 text-lg font-bold">How it happened</h2>
       {tags.length > 0 && <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-strong">{tags}</p>}
       {t?.how_it_happened ? (
-        <p className="mt-3 leading-relaxed">{t.how_it_happened}</p>
+        <p className="mt-2">{t.how_it_happened}</p>
       ) : (
         <p className="mt-3 text-muted-strong">The sources do not describe how the attackers got in or what they did.</p>
       )}
@@ -271,16 +271,16 @@ function Technical({ incident: i }: { incident: Incident }) {
         </p>
       )}
 
-      <h2 className="label mt-12 text-muted-strong">Why it happened</h2>
+      <h2 className="mt-8 border-b-2 border-ink pb-1 text-lg font-bold">Why it happened</h2>
       {t?.root_cause ? (
-        <p className="mt-3 leading-relaxed">{t.root_cause}</p>
+        <p className="mt-2">{t.root_cause}</p>
       ) : (
         <p className="mt-3 text-muted-strong">Root cause not disclosed. Cyberattacks.fyi records a cause only when the organisation, investigators or the reporting state it.</p>
       )}
 
-      <h2 className="label mt-12 text-muted-strong">Response and remediation</h2>
+      <h2 className="mt-8 border-b-2 border-ink pb-1 text-lg font-bold">Response and remediation</h2>
       {response.length ? (
-        <div className="mt-3 space-y-3 leading-relaxed">
+        <div className="mt-2 space-y-3">
           {response.map((p, n) => {
             const m = /^Update (\d{4}-\d{2}-\d{2}): ([\s\S]*)$/.exec(p);
             return m ? (
@@ -322,21 +322,21 @@ function ImpactText({ incident: i }: { incident: Incident }) {
 
 function Sources({ sources }: { sources: SourceLink[] }) {
   return (
-    <section className="mt-12">
-      <h2 className="label text-muted-strong">Sources</h2>
-      <ol className="mt-3 border-t border-ink">
+    <section className="mt-8">
+      <h2 className="border-b-2 border-ink pb-1 text-lg font-bold">Sources</h2>
+      <ol className="mt-2">
         {sources.map((s, n) => (
-          <li key={s.source_item_id} className="grid grid-cols-[2rem_1fr] gap-2 border-b border-rule py-4">
-            <span className="mono text-[0.8125rem] text-muted-strong">{String(n + 1).padStart(2, "0")}</span>
+          <li key={s.source_item_id} className="grid grid-cols-[2rem_1fr] gap-2 border-b border-ink py-2">
+            <span className="mono text-[0.875rem]">{n + 1}.</span>
             <div>
-              <a href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="link font-medium">
+              <a href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="link font-bold">
                 {s.title}
                 <span className="sr-only"> (opens in a new tab)</span>
               </a>
               <p className="mt-1 text-[0.8125rem] text-muted-strong">
                 {s.publication}
-                {s.published_at && <span className="mono"> · {formatDate(s.published_at)}</span>}
-                {s.role === "primary" && " · primary source"}
+                {s.published_at && <span className="mono">, {formatDate(s.published_at)}</span>}
+                {s.role === "primary" && ", primary source"}
               </p>
             </div>
           </li>
@@ -370,20 +370,20 @@ const FIELD_LABEL: Record<string, string> = {
 
 function History({ revisions }: { revisions: Revision[] }) {
   return (
-    <section className="mt-20 max-w-3xl">
-      <h2 className="label border-t border-ink pt-4 text-muted-strong">Record history</h2>
+    <section className="mt-12 max-w-3xl">
+      <h2 className="border-t-4 border-ink pt-2 text-xl font-bold">Record history</h2>
       <ol className="mt-2">
         {revisions.map((r) => {
           const fields = [...new Set(Object.keys(r.changes ?? {}).filter((k) => FIELD_LABEL[k]).map((k) => FIELD_LABEL[k]))];
           return (
-            <li key={String(r.id)} className="grid grid-cols-[8.5rem_1fr] gap-3 border-b border-rule py-3 text-sm">
+            <li key={String(r.id)} className="grid grid-cols-[8.5rem_1fr] gap-3 border-b border-ink py-2 text-sm">
               <span className="mono text-[0.8125rem] text-muted-strong">{formatDate(r.created_at)}</span>
               <span>
                 {REVISION_LABEL[r.kind] ?? r.kind}
                 {fields.length > 0 && <span className="text-muted-strong">: {fields.join(", ")}</span>}
                 {r.source_url && (
                   <>
-                    {" · "}
+                    {" | "}
                     <a href={r.source_url} target="_blank" rel="noopener noreferrer nofollow" className="link text-muted-strong">
                       {r.source_title ?? "source"}
                     </a>

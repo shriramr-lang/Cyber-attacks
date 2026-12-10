@@ -22,11 +22,10 @@ export default async function AdvisoriesPage({ searchParams }: { searchParams: S
   const params = { q: q.q, kind: q.kind, exploited: q.exploited ? "1" : "" };
 
   return (
-    <div className="container-page pt-14">
+    <div className="container-page pt-8">
       <header>
-        <p className="label text-muted-strong">Cyberattacks.fyi</p>
-        <h1 className="mt-3 text-headline font-medium uppercase">Vulnerabilities &amp; advisories</h1>
-        <p className="mt-4 max-w-2xl text-lg text-muted-strong">
+        <h1 className="text-headline font-bold">Vulnerabilities &amp; advisories</h1>
+        <p className="mt-3 max-w-2xl text-lg">
           Security flaws and official warnings are not attacks. They are listed here, separately from the{" "}
           <Link href="/database" className="link text-ink">incident database</Link>, so that a disclosed vulnerability is never counted as a
           cyberattack.
@@ -48,7 +47,7 @@ export default async function AdvisoriesPage({ searchParams }: { searchParams: S
               <option value="advisory">Advisories</option>
             </select>
             <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" name="exploited" value="1" defaultChecked={q.exploited} className="accent-[#F15A24]" />
+              <input type="checkbox" name="exploited" value="1" defaultChecked={q.exploited} className="accent-[#D40000]" />
               Known exploited only
             </label>
             <button type="submit" className="btn justify-center">Search</button>
@@ -72,7 +71,7 @@ export default async function AdvisoriesPage({ searchParams }: { searchParams: S
                       {a.title}
                     </a>
                     {a.summary && <p className="mt-1.5 line-clamp-3 text-sm leading-relaxed text-muted-strong">{a.summary}</p>}
-                    {a.cve_ids && a.cve_ids.length > 0 && <p className="mono mt-2 text-[0.75rem] text-muted-strong">{a.cve_ids.slice(0, 6).join(" · ")}</p>}
+                    {a.cve_ids && a.cve_ids.length > 0 && <p className="mono mt-2 text-[0.75rem] text-muted-strong">{a.cve_ids.slice(0, 6).join(", ")}</p>}
                   </div>
                   <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[0.8125rem] md:col-span-3">
                     {(a.vendor || a.product) && (
@@ -84,7 +83,7 @@ export default async function AdvisoriesPage({ searchParams }: { searchParams: S
                     {a.cvss_score !== null && (
                       <>
                         <dt className="text-muted-strong">CVSS</dt>
-                        <dd className="mono">{Number(a.cvss_score).toFixed(1)} {a.severity !== "unknown" && `· ${SEVERITY_LABEL[a.severity]}`}</dd>
+                        <dd className="mono">{Number(a.cvss_score).toFixed(1)} {a.severity !== "unknown" && `(${SEVERITY_LABEL[a.severity]})`}</dd>
                       </>
                     )}
                     {a.exploited_in_wild && (

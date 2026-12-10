@@ -11,11 +11,10 @@ export const metadata: Metadata = {
 
 export default function AnalyticsPage() {
   return (
-    <div className="container-page pt-14">
+    <div className="container-page pt-8">
       <header>
-        <p className="label text-muted-strong">Cyberattacks.fyi</p>
-        <h1 className="mt-3 text-headline font-medium uppercase">Analytics</h1>
-        <p className="mt-4 max-w-2xl text-lg text-muted-strong">
+        <h1 className="text-headline font-bold">Analytics</h1>
+        <p className="mt-3 max-w-2xl text-lg">
           Patterns in the incidents documented here. These charts count publicly reported attacks; reporting varies by country, sector and
           language, so they are not a measure of how often attacks happen worldwide.
         </p>

@@ -23,7 +23,7 @@ export default async function DatabasePage({ searchParams }: { searchParams: SP 
   const q = parseIncidentQuery(await searchParams);
   if (!isConfigured) {
     return (
-      <div className="container-page pt-14">
+      <div className="container-page pt-8">
         <Header />
         <div className="mt-10"><NotConfigured what="incidents" /></div>
       </div>
@@ -40,10 +40,10 @@ export default async function DatabasePage({ searchParams }: { searchParams: SP 
   const active = activeFilters(q);
 
   return (
-    <div className="container-page pt-14">
+    <div className="container-page pt-8">
       <Header total={index.length} />
 
-      <form method="get" action="/database" className="mt-10 border-t border-ink pt-6" role="search" aria-label="Search incidents">
+      <form method="get" action="/database" className="mt-6 border-t-4 border-ink pt-4" role="search" aria-label="Search incidents">
         <AutoSubmit />
         <div className="grid gap-3 md:grid-cols-[1fr_auto]">
           <label className="sr-only" htmlFor="q">Search</label>
@@ -91,7 +91,7 @@ export default async function DatabasePage({ searchParams }: { searchParams: SP 
           <span className="mono">{plural(total, "incident")}</span>
           {active.length > 0 && (
             <span className="text-muted-strong">
-              {" "}· {active.map((a, i) => (
+              {", filtered by "}{active.map((a, i) => (
                 <span key={a.key}>
                   {i > 0 && ", "}
                   {a.label}{" "}
@@ -130,9 +130,8 @@ export default async function DatabasePage({ searchParams }: { searchParams: SP 
 function Header({ total }: { total?: number }) {
   return (
     <header>
-      <p className="label text-muted-strong">Cyberattacks.fyi</p>
-      <h1 className="mt-3 text-headline font-medium uppercase">The database</h1>
-      <p className="mt-4 max-w-2xl text-lg text-muted-strong">
+      <h1 className="text-headline font-bold">The database</h1>
+      <p className="mt-3 max-w-2xl text-lg">
         {total !== undefined ? `${formatNumber(total)} publicly reported cyberattacks` : "Publicly reported cyberattacks"}, each linked to the
         reporting it came from. Search by organisation, country, industry, threat actor or attack type.
       </p>

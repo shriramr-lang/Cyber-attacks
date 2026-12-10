@@ -21,8 +21,8 @@ export function DemoBadge() {
       aria-hidden="true"
       className="label pointer-events-none fixed bottom-3 left-3 z-50 hidden items-center sm:flex gap-1.5 bg-ink px-2 py-1 text-[0.625rem] text-paper"
     >
-      <span className="inline-block h-1.5 w-1.5 rounded-full bg-accent" />
-      Demo · fictional data
+      <span className="font-bold">!</span>
+      Demo: fictional data
     </div>
   );
 }

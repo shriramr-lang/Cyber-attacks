@@ -65,7 +65,7 @@ export function AnalyticsView() {
 
   return (
     <div>
-      <div className="sticky top-0 z-20 -mx-4 flex flex-col gap-3 border-b border-rule bg-paper/95 px-4 py-4 backdrop-blur sm:mx-0 sm:flex-row sm:items-center sm:justify-between sm:px-0">
+      <div className="sticky top-0 z-20 -mx-4 flex flex-col gap-3 border-b-2 border-ink bg-paper px-4 py-3 sm:mx-0 sm:flex-row sm:items-center sm:justify-between sm:px-0">
         <p className="mono text-[0.8125rem] text-muted-strong">
           {v ? (range === "all" ? (v.coverage ? `All records since ${formatDate(v.coverage)}` : "All records") : `Reported in the last ${rangeLabel}`) : "Loading…"}
         </p>
@@ -90,43 +90,43 @@ export function AnalyticsView() {
           </dl>
 
           <div className="mt-14 grid gap-x-14 gap-y-16 lg:grid-cols-2">
-            <Chart n="01" title="Cyberattacks reported over time" wide
+            <Chart title="Cyberattacks reported over time" wide
               note={v.coverage ? `Records begin ${formatDate(v.coverage)}.${v.series.some((d) => d.value === null) ? " Hatched periods are before records begin and have no data." : ""}` : undefined}>
               <TimeBars data={v.series} title="Cyberattacks reported over time" height={260} />
             </Chart>
 
-            <Chart n="02" title="Most targeted industries" note={v.industries.missing ? `${plural(v.industries.missing, "incident")} with industry not disclosed are not shown.` : undefined}>
+            <Chart title="Most targeted industries" note={v.industries.missing ? `${plural(v.industries.missing, "incident")} with industry not disclosed are not shown.` : undefined}>
               <BarList items={v.industries.items} title="Most targeted industries" />
             </Chart>
 
-            <Chart n="03" title="Countries with the most reported incidents" note={v.countries.missing ? `${plural(v.countries.missing, "incident")} with location not disclosed are not shown.` : undefined}>
+            <Chart title="Countries with the most reported incidents" note={v.countries.missing ? `${plural(v.countries.missing, "incident")} with location not disclosed are not shown.` : undefined}>
               <BarList items={v.countries.items} title="Countries with the most reported incidents" />
             </Chart>
 
-            <Chart n="04" title="Most common attack categories">
+            <Chart title="Most common attack categories">
               <BarList items={v.categories} title="Most common attack categories" />
             </Chart>
 
-            <Chart n="05" title="How attackers got in"
+            <Chart title="How attackers got in"
               note={`The way in was disclosed for ${formatNumber(v.e.length - v.access.missing)} of ${plural(v.e.length, "incident")} (${pct(v.e.length - v.access.missing, v.e.length)}). Only stated methods are counted.`}>
               <BarList items={v.access.items} title="How attackers got in" empty="No incidents in this period disclose how the attackers got in." />
             </Chart>
 
-            <Chart n="06" title="Most frequently reported threat actors"
+            <Chart title="Most frequently reported threat actors"
               note={`${plural(v.actors.unattributed, "incident")} (${pct(v.actors.unattributed, v.e.length)}) have no publicly reported attribution. Claims by criminal groups are counted as reported. They are not confirmed.`}>
               <BarList items={v.actors.items} title="Most frequently reported threat actors" empty="No incidents in this period have a publicly reported attribution." />
             </Chart>
 
-            <Chart n="07" title="Largest reported breaches by affected individuals"
+            <Chart title="Largest reported breaches by affected individuals"
               note={`The number of people affected was disclosed for ${formatNumber(v.affectedCount)} of ${plural(v.e.length, "incident")} (${pct(v.affectedCount, v.e.length)}).`}>
               {v.largest.length ? (
                 <ol className="border-t border-rule">
                   {v.largest.map((x, i) => (
                     <li key={x.id} className="border-b border-rule">
                       <Link href={`/incidents/${x.slug}`} className="grid grid-cols-[2rem_1fr_auto] items-baseline gap-3 py-2.5 text-sm hover:text-accent">
-                        <span className="mono text-[0.75rem] text-muted-strong">{String(i + 1).padStart(2, "0")}</span>
+                        <span className="mono text-[0.75rem] text-muted-strong">{i + 1}.</span>
                         <span className="truncate">
-                          {x.org} <span className="text-muted-strong">· {CATEGORY_LABEL[x.category]}{x.country ? ` · ${countryName(x.country)}` : ""}</span>
+                          {x.org} <span className="text-muted-strong">({CATEGORY_LABEL[x.category]}{x.country ? `, ${countryName(x.country)}` : ""})</span>
                         </span>
                         <span className={`mono ${i === 0 ? "text-accent" : ""}`}>{formatCompact(x.affected)}</span>
                       </Link>
@@ -138,12 +138,12 @@ export function AnalyticsView() {
               )}
             </Chart>
 
-            <Chart n="08" title="Reported financial impact over time" wide
+            <Chart title="Reported financial impact over time" wide
               note={`Financial impact was disclosed for ${formatNumber(v.financialCount)} of ${plural(v.e.length, "incident")} (${pct(v.financialCount, v.e.length)}), totalling ${formatUsd(v.financialTotal, true)}.${v.financialSeries.some((d) => d.value === null) ? " Hatched periods have no disclosed figures. They do not mean zero losses." : ""} Figures are as reported, in US dollars.`}>
               <TimeBars data={v.financialSeries} title="Reported financial impact over time" format={(n) => formatUsd(n, true)} unit="reported" height={220} />
             </Chart>
 
-            <Chart n="09" title="Organisations with multiple reported incidents" wide>
+            <Chart title="Organisations with multiple reported incidents" wide>
               {v.repeat.length ? (
                 <ul className="grid gap-x-10 border-t border-rule sm:grid-cols-2 lg:grid-cols-3">
                   {v.repeat.map((o) => (
@@ -151,7 +151,7 @@ export function AnalyticsView() {
                       <Link href={`/database?q=${encodeURIComponent(o.org)}`} className="flex items-baseline justify-between gap-3 py-2.5 text-sm hover:text-accent">
                         <span className="truncate">{o.org}</span>
                         <span className="mono shrink-0 text-muted-strong">
-                          {o.n}× <span className="text-[0.75rem]">· latest {formatDate(o.latest)}</span>
+                          {o.n}× <span className="text-[0.75rem]">(latest {formatDate(o.latest)})</span>
                         </span>
                       </Link>
                     </li>
@@ -181,15 +181,12 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function Chart({ n, title, note, wide = false, children }: { n: string; title: string; note?: string; wide?: boolean; children: React.ReactNode }) {
+function Chart({ title, note, wide = false, children }: { title: string; note?: string; wide?: boolean; children: React.ReactNode }) {
   return (
     <figure className={wide ? "lg:col-span-2" : ""}>
-      <figcaption className="mb-5 flex items-baseline gap-3 border-t border-ink pt-4">
-        <span className="label text-muted-strong">{n}</span>
-        <span className="text-lg font-medium">{title}</span>
-      </figcaption>
+      <figcaption className="mb-4 border-t-4 border-ink pt-2 text-lg font-bold">{title}</figcaption>
       {children}
-      {note && <p className="mt-3 max-w-2xl text-[0.8125rem] leading-relaxed text-muted-strong">{note}</p>}
+      {note && <p className="mt-3 max-w-2xl text-[0.8125rem] text-muted-strong">{note}</p>}
     </figure>
   );
 }

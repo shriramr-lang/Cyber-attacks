@@ -43,8 +43,8 @@ export function TimeBars({
   const y = scaleLinear().domain([0, max]).nice(4).range([innerH, 0]);
   const ticks = y.ticks(4);
   const labelEvery = Math.max(1, Math.ceil(data.length / Math.max(2, Math.floor(innerW / 64))));
-  const ink = dark ? "#F5F4F1" : "#242424";
-  const grey = dark ? "#8A8A8A" : "#9C9B97";
+  const ink = dark ? "#FFFFFF" : "#000000";
+  const grey = dark ? "#BBBBBB" : "#000000";
   const h = hover !== null ? data[hover] : null;
 
   return (
@@ -80,7 +80,7 @@ export function TimeBars({
                     y={d.value === 0 ? innerH - 1 : top}
                     width={bw}
                     height={d.value === 0 ? 1 : innerH - top}
-                    fill={i === peak && d.value > 0 ? "#F15A24" : hover === i ? ink : grey}
+                    fill={i === peak && d.value > 0 ? "#D40000" : hover === i ? "#0000EE" : grey}
                   />
                 </g>
               );

@@ -4,7 +4,7 @@ export default function NotFound() {
   return (
     <div className="container-page pt-20">
       <p className="label text-muted-strong">404</p>
-      <h1 className="mt-3 text-headline font-medium uppercase">Not found</h1>
+      <h1 className="mt-3 text-headline font-bold">Not found</h1>
       <p className="mt-4 max-w-xl text-lg text-muted-strong">
         This page or record does not exist. It may have been merged into another record or removed after review.
       </p>

@@ -52,25 +52,25 @@ function SourceTable({ sources }: { sources: PublicSource[] }) {
       {[...groups].map(([type, list]) => (
         <section key={type} className="mb-10">
           <h2 className="label text-muted-strong">{SOURCE_TYPE_LABEL[type] ?? type}</h2>
-          <table className="mt-3 w-full min-w-[40rem] border-collapse text-left text-sm">
+          <table className="mt-2 w-full min-w-[40rem] border-collapse border-2 border-ink text-left text-sm">
             <thead>
-              <tr className="label border-b border-ink text-muted-strong">
-                <th scope="col" className="py-2 pr-4 font-normal">Source</th>
-                <th scope="col" className="py-2 pr-4 font-normal">Method</th>
-                <th scope="col" className="py-2 pr-4 font-normal">Reliability</th>
-                <th scope="col" className="py-2 pr-4 font-normal">Status</th>
-                <th scope="col" className="py-2 font-normal">Last successful fetch</th>
+              <tr className="label bg-surface">
+                <th scope="col" className="border border-ink px-2 py-1.5">Source</th>
+                <th scope="col" className="border border-ink px-2 py-1.5">Method</th>
+                <th scope="col" className="border border-ink px-2 py-1.5">Reliability</th>
+                <th scope="col" className="border border-ink px-2 py-1.5">Status</th>
+                <th scope="col" className="border border-ink px-2 py-1.5">Last successful fetch</th>
               </tr>
             </thead>
             <tbody>
               {list.map((s) => (
-                <tr key={s.id} className="border-b border-rule">
-                  <td className="py-3 pr-4">
+                <tr key={s.id}>
+                  <td className="border border-ink px-2 py-1.5">
                     <a href={s.homepage_url} target="_blank" rel="noopener noreferrer" className="link">{s.name}</a>
                   </td>
-                  <td className="py-3 pr-4 text-muted-strong">{METHOD[s.integration_method] ?? s.integration_method}</td>
-                  <td className="py-3 pr-4">{RELIABILITY[s.reliability] ?? s.reliability}</td>
-                  <td className="py-3 pr-4">
+                  <td className="border border-ink px-2 py-1.5 text-muted-strong">{METHOD[s.integration_method] ?? s.integration_method}</td>
+                  <td className="border border-ink px-2 py-1.5">{RELIABILITY[s.reliability] ?? s.reliability}</td>
+                  <td className="border border-ink px-2 py-1.5">
                     {!s.enabled ? (
                       <span className="text-muted-strong">Not active</span>
                     ) : s.last_status === "ok" ? (
@@ -81,7 +81,7 @@ function SourceTable({ sources }: { sources: PublicSource[] }) {
                       <span className="text-muted-strong">Not fetched yet</span>
                     )}
                   </td>
-                  <td className="mono py-3 text-[0.8125rem] text-muted-strong">{s.last_success_at ? formatDateTime(s.last_success_at) : "Never"}</td>
+                  <td className="mono border border-ink px-2 py-1.5 text-[0.8125rem] text-muted-strong">{s.last_success_at ? formatDateTime(s.last_success_at) : "Never"}</td>
                 </tr>
               ))}
             </tbody>

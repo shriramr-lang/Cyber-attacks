@@ -5,7 +5,6 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { DEMO_MODE, SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL, isConfigured } from "@/lib/config";
 import { getSiteStatus } from "@/lib/data";
 import type { SiteStatus } from "@/lib/types";
-import { interTight, plexMono } from "./fonts";
 import "./globals.css";
 
 const DEMO_NOTE = "Demo: all records are fictional.";
@@ -13,7 +12,7 @@ const DEMO_NOTE = "Demo: all records are fictional.";
 export const metadata: Metadata = DEMO_MODE
   ? {
       metadataBase: new URL(SITE_URL),
-      title: { default: `${SITE_NAME} (demo, fictional data)`, template: `%s · ${SITE_NAME} demo` },
+      title: { default: `${SITE_NAME} (demo, fictional data)`, template: `%s | ${SITE_NAME} demo` },
       description: `${DEMO_NOTE} A demonstration of ${SITE_NAME} with invented organisations, figures and sources.`,
       applicationName: SITE_NAME,
       openGraph: { type: "website", siteName: SITE_NAME, title: `${SITE_NAME} (demo)`, description: DEMO_NOTE, url: "/" },
@@ -22,7 +21,7 @@ export const metadata: Metadata = DEMO_MODE
     }
   : {
       metadataBase: new URL(SITE_URL),
-      title: { default: `${SITE_NAME}: the world is getting hacked`, template: `%s · ${SITE_NAME}` },
+      title: { default: `${SITE_NAME}: the world is getting hacked`, template: `%s | ${SITE_NAME}` },
       description: SITE_DESCRIPTION,
       applicationName: SITE_NAME,
       alternates: { canonical: "/" },
@@ -36,7 +35,7 @@ export const metadata: Metadata = DEMO_MODE
 export const revalidate = 300;
 
 export const viewport: Viewport = {
-  themeColor: "#F5F4F1",
+  themeColor: "#FFFFFF",
   colorScheme: "light",
 };
 
@@ -52,8 +51,8 @@ async function siteStatus(): Promise<SiteStatus | null> {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const status = await siteStatus();
   return (
-    <html lang="en" className={`${interTight.variable} ${plexMono.variable}`}>
-      <body className="min-h-dvh bg-paper text-ink antialiased">
+    <html lang="en">
+      <body className="min-h-dvh bg-paper text-ink">
         {DEMO_MODE && <DemoBanner />}
         <SiteHeader status={status} />
         <main id="main">{children}</main>

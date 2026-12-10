@@ -22,12 +22,12 @@ export function BriefingView({ briefing }: { briefing: Briefing }) {
       <ol>
         {briefing.items.map((item, i) => (
           <li key={item.incident_id} className="grid gap-6 border-b border-rule py-10 md:grid-cols-12">
-            <p className="mono text-sm text-muted-strong md:col-span-1">{String(i + 1).padStart(2, "0")}</p>
+            <p className="mono text-sm text-muted-strong md:col-span-1">{i + 1}.</p>
             <div className="md:col-span-8">
               <h2 className="text-2xl font-medium leading-tight tracking-[-0.01em] sm:text-3xl">{item.headline}</h2>
               <p className="mt-2 text-sm text-muted-strong">
                 <Link href={`/incidents/${item.slug}`} className="link">
-                  {item.organisation} · {item.public_id}
+                  {item.organisation}, {item.public_id}
                 </Link>
               </p>
               <dl className="mt-6 space-y-5 text-[1.0625rem] leading-relaxed">

@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { SITE_NAME } from "@/lib/config";
-import { LogoMark } from "./Logo";
 
 const LINKS = [
   { href: "/about", label: "About Cyberattacks.fyi" },
@@ -16,32 +15,29 @@ const MORE = [
 
 export function SiteFooter() {
   return (
-    <footer className="mt-24 border-t border-rule">
-      <div className="container-page grid gap-10 py-12 md:grid-cols-12">
+    <footer className="mt-20 border-t-2 border-ink">
+      <div className="container-page grid gap-8 py-8 md:grid-cols-12">
         <div className="md:col-span-5">
-          <div className="flex items-center gap-2.5 font-medium">
-            <LogoMark />
-            {SITE_NAME}
-          </div>
-          <p className="mt-4 max-w-sm text-sm text-muted-strong">
+          <p className="font-bold">{SITE_NAME}</p>
+          <p className="mt-2 max-w-sm text-sm">
             A public record of the internet&rsquo;s security incidents, updated every day. It covers publicly reported incidents only, so
             many attacks never appear here.
           </p>
         </div>
         <nav aria-label="Footer" className="md:col-span-7 grid grid-cols-2 gap-8 sm:grid-cols-3">
-          <ul className="space-y-2 text-sm">
+          <ul className="space-y-1 text-sm">
             {LINKS.map((l) => (
               <li key={l.href}>
-                <Link href={l.href} className="hover:text-accent">
+                <Link href={l.href}>
                   {l.label}
                 </Link>
               </li>
             ))}
           </ul>
-          <ul className="space-y-2 text-sm">
+          <ul className="space-y-1 text-sm">
             {MORE.map((l) => (
               <li key={l.href}>
-                <Link href={l.href} className="hover:text-accent">
+                <Link href={l.href}>
                   {l.label}
                 </Link>
               </li>

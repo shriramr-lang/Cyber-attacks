@@ -11,12 +11,12 @@ import { CATEGORY_LABEL, INDUSTRIES, VERIFICATION_LABEL, industryName } from "@/
 import type { IndexEntry } from "@/lib/types";
 import { computeLayout, type CloudLayout, type CloudNode, type GroupBy } from "./layout";
 
-const INK = "#242424";
-const ACCENT = "#F15A24";
-const PAPER = "#F5F4F1";
-const CONFIRMED = "#858585";
-const REPORTED = "#B4B3AE";
-const LABEL = "#666666";
+const INK = "#000000";
+const ACCENT = "#D40000";
+const PAPER = "#FFFFFF";
+const CONFIRMED = "#000000";
+const REPORTED = "#8C8C8C";
+const LABEL = "#000000";
 
 type Status = "loading" | "ready" | "error";
 
@@ -393,7 +393,7 @@ function Tooltip({ node, layout, pinned }: { node: CloudNode; layout: CloudLayou
   const above = node.y > 150;
   return (
     <div
-      className="pointer-events-none absolute z-10 w-[250px] -translate-x-1/2 border border-ink bg-paper p-3 text-left shadow-[4px_4px_0_rgba(36,36,36,0.08)]"
+      className="pointer-events-none absolute z-10 w-[250px] -translate-x-1/2 border-2 border-ink bg-paper p-3 text-left"
       style={{ left, top: above ? node.y - node.r - 10 : node.y + node.r + 10, transform: `translate(-50%, ${above ? "-100%" : "0"})` }}
       role="tooltip"
     >
@@ -411,7 +411,7 @@ function Tooltip({ node, layout, pinned }: { node: CloudNode; layout: CloudLayou
       </dl>
       {pinned && (
         <Link href={`/incidents/${e.slug}`} className="pointer-events-auto label mt-3 inline-block text-accent">
-          Open record →
+          Open record
         </Link>
       )}
     </div>
@@ -520,7 +520,7 @@ function labelPlacements(ctx: CanvasRenderingContext2D, layout: CloudLayout) {
   const hitsNodes = (b: { x0: number; x1: number; y0: number; y1: number }, own: number) =>
     layout.nodes.some((n) => n.group !== own && n.x + n.r > b.x0 && n.x - n.r < b.x1 && n.y + n.r > b.y0 && n.y - n.r < b.y1);
   layout.groups.forEach((g, gi) => {
-    const text = `${g.label.toUpperCase()}  ${g.count}`;
+    const text = `${g.label}  ${g.count}`;
     const half = ctx.measureText(text).width / 2 + 4;
     const x = Math.min(Math.max(g.x, half), layout.width - half);
     for (const baseline of [Math.max(14, g.y - 6), g.bottom + 16]) {

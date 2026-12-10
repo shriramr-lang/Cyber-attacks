@@ -30,12 +30,12 @@ export default async function BriefingEditionPage({ params }: Props) {
   const { date } = await params;
   if (!valid(date)) notFound();
   if (!isConfigured) {
-    return <div className="container-page pt-14"><NotConfigured what="briefings" /></div>;
+    return <div className="container-page pt-8"><NotConfigured what="briefings" /></div>;
   }
   const [briefing, archive] = await Promise.all([getBriefing(date), getBriefingArchive()]);
   if (!briefing) notFound();
   return (
-    <div className="container-page grid gap-14 pt-14 lg:grid-cols-12">
+    <div className="container-page grid gap-10 pt-8 lg:grid-cols-12">
       <div className="lg:col-span-9">
         <BriefingView briefing={briefing} />
       </div>

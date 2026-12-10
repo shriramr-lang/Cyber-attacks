@@ -10,7 +10,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
   return (
     <div className="container-page pt-20">
       <p className="label text-accent">Something went wrong</p>
-      <h1 className="mt-3 text-headline font-medium uppercase">Could not load this page</h1>
+      <h1 className="mt-3 text-headline font-bold">Could not load this page</h1>
       <p className="mt-4 max-w-xl text-lg text-muted-strong">
         The database did not respond as expected. This is usually temporary.
         {error.digest && <span className="mono block text-sm">Reference: {error.digest}</span>}

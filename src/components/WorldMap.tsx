@@ -112,10 +112,10 @@ export function WorldMap() {
                   <path
                     key={s.id ?? i}
                     d={s.d}
-                    fill={n ? "#333333" : "#2B2B2B"}
-                    stroke="#3E3E3E"
+                    fill={n ? "#555555" : "#222222"}
+                    stroke="#000000"
                     strokeWidth={0.5}
-                    className={n ? "cursor-pointer transition-[fill] hover:fill-[#3C3C3C]" : ""}
+                    className={n ? "cursor-pointer transition-[fill] hover:fill-[#777777]" : ""}
                     onClick={n && s.code ? () => open(s.code!) : undefined}
                     onMouseMove={n && s.code ? (e) => setHover({ code: s.code!, ...rel(e, wrapRef.current) }) : undefined}
                     onMouseLeave={() => setHover(null)}
@@ -141,8 +141,8 @@ export function WorldMap() {
                   onBlur={() => setHover(null)}
                   className="cursor-pointer outline-none"
                 >
-                  <circle cx={m.x} cy={m.y} r={m.r} fill="#F15A24" fillOpacity={hover?.code === m.code ? 0.95 : 0.72} />
-                  <circle cx={m.x} cy={m.y} r={m.r} fill="none" stroke="#F15A24" strokeOpacity={0.9} strokeWidth={hover?.code === m.code ? 1.5 : 0.75} />
+                  <circle cx={m.x} cy={m.y} r={m.r} fill="#FF0000" fillOpacity={hover?.code === m.code ? 1 : 0.8} />
+                  <circle cx={m.x} cy={m.y} r={m.r} fill="none" stroke="#FFFFFF" strokeOpacity={1} strokeWidth={hover?.code === m.code ? 1.5 : 0.75} />
                 </a>
               ))}
             </g>
@@ -168,7 +168,7 @@ export function WorldMap() {
             <li key={m.code}>
               <Link href={`/database?country=${m.code}`} className="group flex items-baseline justify-between gap-3 py-2.5 text-sm hover:text-accent">
                 <span className="flex items-baseline gap-3">
-                  <span className="mono text-[0.6875rem] text-muted">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="mono text-[0.6875rem] text-muted">{i + 1}.</span>
                   {m.name}
                 </span>
                 <span className="mono text-paper/80 group-hover:text-accent">{formatNumber(m.n)}</span>
@@ -177,9 +177,9 @@ export function WorldMap() {
           ))}
         </ol>
         {counts && (
-          <p className="mt-4 text-[0.8125rem] leading-relaxed text-muted">
-            {plural(markers.length, "country", "countries")} · {plural(total, "located incident")}
-            {unlocated > 0 && <> · {formatNumber(unlocated)} without a disclosed location</>}. Marker area is proportional to the number of
+          <p className="mt-4 text-[0.8125rem]">
+            {plural(markers.length, "country", "countries")}, {plural(total, "located incident")}
+            {unlocated > 0 && <>, {formatNumber(unlocated)} without a disclosed location</>}. Marker area is proportional to the number of
             reported incidents. Click a country to filter the database.
           </p>
         )}
