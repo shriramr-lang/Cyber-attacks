@@ -159,6 +159,11 @@ const DEFAULT_FEEDS = [
   ['securityweek', 'SecurityWeek', 'rss', 'https://www.securityweek.com/feed/', 'https://www.securityweek.com', 'publication', 'incidents', 'high', true],
   ['the-hacker-news', 'The Hacker News', 'rss', 'https://feeds.feedburner.com/TheHackersNews', 'https://thehackernews.com', 'publication', 'mixed', 'medium', false],
   ['the-record', 'The Record by Recorded Future', 'rss', 'https://therecord.media/feed', 'https://therecord.media', 'publication', 'incidents', 'high', true],
+  // Indian sources: most of the feeds above rarely cover attacks on Indian organisations.
+  ['medianama-data-breach', 'MediaNama', 'rss', 'https://www.medianama.com/tag/data-breach/feed/', 'https://www.medianama.com', 'publication', 'incidents', 'high', true],
+  ['etciso', 'ETCISO', 'rss', 'https://ciso.economictimes.indiatimes.com/rss/recentstories', 'https://ciso.economictimes.indiatimes.com', 'publication', 'incidents', 'high', true],
+  ['businessline-infotech', 'BusinessLine', 'rss', 'https://www.thehindubusinessline.com/info-tech/feeder/default.rss', 'https://www.thehindubusinessline.com', 'publication', 'mixed', 'high', true],
+  ['thecyberexpress-india', 'The Cyber Express', 'rss', 'https://thecyberexpress.com/?s=India&feed=rss2', 'https://thecyberexpress.com', 'publication', 'incidents', 'medium', false],
   ['ncsc-uk', 'UK National Cyber Security Centre', 'rss', 'https://www.ncsc.gov.uk/api/1/services/v1/all-rss-feed.xml', 'https://www.ncsc.gov.uk', 'government', 'mixed', 'high', false],
   ['cisa-advisories', 'CISA Cybersecurity Advisories', 'rss', 'https://www.cisa.gov/cybersecurity-advisories/all.xml', 'https://www.cisa.gov/news-events/cybersecurity-advisories', 'government', 'advisories', 'high', false],
   ['cisa-kev', 'CISA Known Exploited Vulnerabilities', 'cisa_kev', 'https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json', 'https://www.cisa.gov/known-exploited-vulnerabilities-catalog', 'government', 'advisories', 'high', false, 30],
