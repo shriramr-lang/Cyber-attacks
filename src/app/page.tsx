@@ -43,7 +43,7 @@ export default async function HomePage() {
 
       {/* Hero */}
       <section className="container-page pb-12 pt-8 sm:pt-12">
-        <h1 className="text-display font-bold">The world is getting hacked</h1>
+        <h1 className="text-display font-bold">Cyberattacks are happening everywhere.</h1>
         <p className="mt-4 max-w-xl text-lg sm:text-xl">A public record of cyberattacks happening around the world.</p>
 
         <dl className="mt-8 grid grid-cols-1 border-2 border-ink sm:grid-cols-3">
