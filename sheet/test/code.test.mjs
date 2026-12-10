@@ -56,7 +56,7 @@ test("setup creates every tab once and the daily trigger", () => {
   assert.equal(triggers.length, 1);
   assert.equal(triggers[0].fn, "collect");
   const feeds = sheets.get("feeds").objects();
-  assert.equal(feeds.length, 17, "the default feeds are added once");
+  assert.equal(feeds.length, 21, "the default feeds are added once");
   assert.equal(feeds.find((f) => f.slug === "cisa-kev").max_age_days, 30);
   assert.equal(feeds.find((f) => f.slug === "bleepingcomputer").auto_publish, true);
   assert.ok(feeds.every((f) => f.enabled === true && /^https:\/\//.test(f.feed_url)));
