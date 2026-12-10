@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { SITE_NAME } from "@/lib/config";
 
@@ -8,6 +9,9 @@ const LINKS = [
   { href: "/contact", label: "Contact" },
   { href: "/disclaimer", label: "Disclaimer" },
 ];
+const PLUM_URL = "https://plumhq.com/?utm_source=cyberattacks.fyi&utm_medium=referral&utm_campaign=footer_credit";
+const CREDIT = "Cyberattacks.fyi is cautiously run by";
+
 const MORE = [
   { href: "/briefing", label: "The daily briefing" },
   { href: "/advisories", label: "Vulnerabilities & advisories" },
@@ -44,6 +48,14 @@ export function SiteFooter() {
             ))}
           </ul>
         </nav>
+      </div>
+      <div className="border-t-2 border-ink">
+        <p className="container-page flex items-baseline gap-2 py-4 text-sm">
+          {CREDIT}
+          <a href={PLUM_URL} className="relative top-[3px] shrink-0">
+            <Image src="/plum-logo.png" alt="Plum" width={70} height={22} className="h-[22px] w-auto" />
+          </a>
+        </p>
       </div>
     </footer>
   );
