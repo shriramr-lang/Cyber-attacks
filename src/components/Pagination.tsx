@@ -51,7 +51,7 @@ export function Pagination({
               <Link
                 href={href(p)}
                 aria-current={p === page ? "page" : undefined}
-                className={`mono inline-block min-w-8 px-2 py-1 text-center text-[0.875rem] ${p === page ? "bg-ink font-bold text-paper no-underline" : ""}`}
+                className={`mono inline-block min-w-8 rounded px-2 py-1 text-center text-[0.875rem] no-underline hover:bg-hover ${p === page ? "bg-hover font-semibold" : ""}`}
               >
                 {p}
               </Link>

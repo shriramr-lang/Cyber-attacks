@@ -343,7 +343,7 @@ export default function EditRecord() {
             </div>
           </Group>
 
-          <div className="sticky bottom-0 -mx-1 flex flex-wrap items-center gap-3 border-t border-ink bg-paper px-1 py-4">
+          <div className="sticky bottom-0 -mx-1 flex flex-wrap items-center gap-3 border-t border-rule bg-paper px-1 py-4">
             <button type="submit" className="btn btn-accent" disabled={!dirty || Boolean(save.pending) || merged}>
               {save.pending ? "Saving…" : "Save changes"}
             </button>
@@ -363,7 +363,7 @@ export default function EditRecord() {
         {/* ------------------------------------------------------------ Aside */}
         <aside className="flex flex-col gap-10">
           <section>
-            <h2 className="label border-b border-ink pb-2 text-muted-strong">Status</h2>
+            <h2 className="label border-b border-rule pb-2 text-muted-strong">Status</h2>
             <dl className="mt-2 text-[0.8125rem]">
               {(
                 [
@@ -414,7 +414,7 @@ export default function EditRecord() {
 
           {!merged && (
             <section>
-              <h2 className="label border-b border-ink pb-2 text-muted-strong">Merge</h2>
+              <h2 className="label border-b border-rule pb-2 text-muted-strong">Merge</h2>
               <p className="mt-2 text-[0.8125rem] text-muted-strong">
                 If this record describes the same incident as another, merge it. Sources move to the other record and missing details are filled
                 in from this one.
@@ -431,7 +431,7 @@ export default function EditRecord() {
           <Sources row={row} links={data.links} userId={userId} onChange={reload} />
 
           <section>
-            <h2 className="label border-b border-ink pb-2 text-muted-strong">History</h2>
+            <h2 className="label border-b border-rule pb-2 text-muted-strong">History</h2>
             <ol className="mt-1">
               {data.revisions.map((r) => (
                 <li key={r.id} className="border-b border-rule py-2 text-[0.8125rem]">
@@ -524,7 +524,7 @@ function Sources({ row, links, userId, onChange }: { row: QueueRow; links: Sourc
 
   return (
     <section>
-      <h2 className="label border-b border-ink pb-2 text-muted-strong">Sources ({links.length})</h2>
+      <h2 className="label border-b border-rule pb-2 text-muted-strong">Sources ({links.length})</h2>
       {links.length === 0 && <p className="mt-2 text-[0.8125rem] text-accent">No source linked. A record without a source cannot be published.</p>}
       <ol className="mt-1">
         {links.map((l) => (
@@ -568,7 +568,7 @@ function Sources({ row, links, userId, onChange }: { row: QueueRow; links: Sourc
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <fieldset className="mb-10">
-      <legend className="label w-full border-b border-ink pb-2 text-muted-strong">{title}</legend>
+      <legend className="label w-full border-b border-rule pb-2 text-muted-strong">{title}</legend>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">{children}</div>
     </fieldset>
   );

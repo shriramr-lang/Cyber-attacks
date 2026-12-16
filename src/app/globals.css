@@ -2,36 +2,37 @@
 
 /*
  * Cyberattacks.fyi styles.
- * Plain on purpose: system fonts, black borders, white page, blue links.
- * Red is kept for severity and recent records, yellow for active filters.
+ * A quiet page in the manner of a Notion doc: warm grey text, thin grey lines,
+ * system fonts and small coloured tags for attack type and status.
  */
 @theme {
   --color-paper: #ffffff;
-  --color-ink: #000000;
-  --color-muted: #6e6e6e;
-  --color-muted-strong: #444444;
-  --color-accent: #d40000;
-  --color-surface: #eeeeee;
-  --color-rule: #000000;
-  --color-rule-dark: #ffffff;
-  --color-link: #0000ee;
-  --color-visited: #551a8b;
-  --color-mark: #ffff00;
+  --color-ink: #37352f;
+  --color-muted: #73726e;
+  --color-muted-strong: #5f5e5b;
+  --color-accent: #c4362f;
+  --color-surface: #f7f7f5;
+  --color-hover: #efefed;
+  --color-rule: #e9e9e7;
+  --color-rule-strong: #d9d9d6;
+  --color-rule-dark: #4a4944;
+  --color-link: #37352f;
+  --color-visited: #37352f;
+  --color-mark: #fbf3db;
 
-  --font-sans: Arial, Helvetica, sans-serif;
-  --font-mono: ui-monospace, Menlo, Consolas, "Courier New", monospace;
+  --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  --font-mono: "SFMono-Regular", ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
 
-  --font-weight-medium: 700;
-  --tracking-tight: 0;
+  --tracking-tight: -0.01em;
 
-  --text-display: clamp(2.75rem, 1.4rem + 6vw, 6.5rem);
-  --text-display--line-height: 0.95;
-  --text-headline: clamp(2rem, 1.3rem + 3vw, 3.75rem);
-  --text-headline--line-height: 1;
-  --text-stat: clamp(2.25rem, 1.5rem + 3vw, 4rem);
-  --text-stat--line-height: 1;
+  --text-display: clamp(2.25rem, 1.6rem + 3vw, 3.5rem);
+  --text-display--line-height: 1.1;
+  --text-headline: clamp(1.875rem, 1.45rem + 1.8vw, 2.5rem);
+  --text-headline--line-height: 1.2;
+  --text-stat: clamp(1.75rem, 1.3rem + 1.6vw, 2.5rem);
+  --text-stat--line-height: 1.1;
 
-  --radius-xs: 0;
+  --radius-xs: 3px;
 }
 
 @layer base {
@@ -42,145 +43,174 @@
     background: var(--color-paper);
     color: var(--color-ink);
     font-family: var(--font-sans);
-    line-height: 1.45;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: var(--tracking-tight);
   }
   ::selection {
-    background: var(--color-mark);
-    color: var(--color-ink);
+    background: rgba(35, 131, 226, 0.28);
   }
   :focus-visible {
-    outline: 2px solid var(--color-link);
+    outline: 2px solid #2383e2;
     outline-offset: 1px;
+    border-radius: 3px;
   }
+  /* Links read as text with a soft underline that darkens on hover. */
   a {
-    color: var(--color-link);
+    color: inherit;
     text-decoration: underline;
-    text-underline-offset: 0.12em;
-  }
-  a:visited {
-    color: var(--color-visited);
+    text-decoration-color: rgba(55, 53, 47, 0.4);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
   }
   a:hover {
-    color: var(--color-accent);
+    text-decoration-color: currentColor;
   }
   select,
   input,
-  button {
+  button,
+  textarea {
     font: inherit;
   }
 }
 
 @layer components {
-  /* Labels for metadata, table heads and stat captions. */
+  /* Small grey captions for metadata, table heads and stat labels. */
   .label {
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
     font-size: 0.8125rem;
     line-height: 1.25rem;
-    font-weight: 700;
+    font-weight: 500;
   }
   .mono {
-    font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
   .container-page {
     width: 100%;
-    max-width: 82rem;
+    max-width: 76rem;
     margin-inline: auto;
-    padding-inline: 0.75rem;
+    padding-inline: 1rem;
   }
   @media (min-width: 640px) {
     .container-page {
-      padding-inline: 1.25rem;
+      padding-inline: 1.5rem;
     }
   }
   .link {
-    color: var(--color-link);
+    color: inherit;
     text-decoration: underline;
-  }
-  .link:visited {
-    color: var(--color-visited);
+    text-decoration-color: rgba(55, 53, 47, 0.4);
   }
   .link:hover {
-    color: var(--color-accent);
+    text-decoration-color: currentColor;
   }
   .field {
     background: var(--color-paper);
-    border: 2px solid var(--color-ink);
-    border-radius: 0;
+    border: 1px solid var(--color-rule-strong);
+    border-radius: 4px;
     padding: 0.375rem 0.5rem;
     font-size: 0.875rem;
     line-height: 1.25rem;
     color: var(--color-ink);
     min-height: 2.25rem;
+    box-shadow: inset 0 1px 1px rgba(15, 15, 15, 0.03);
+  }
+  .field:hover {
+    border-color: #c7c6c3;
   }
   .field:focus-visible {
-    outline: 2px solid var(--color-link);
-    outline-offset: 1px;
+    outline: 2px solid #2383e2;
+    outline-offset: 0;
   }
   .field[data-active="true"] {
     background: var(--color-mark);
+    border-color: #ecd9a4;
   }
   .btn,
   .btn:visited {
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
-    border: 2px solid var(--color-ink);
-    border-radius: 0;
+    gap: 0.375rem;
+    border: 1px solid var(--color-rule-strong);
+    border-radius: 4px;
     background: var(--color-paper);
     color: var(--color-ink);
-    padding: 0.375rem 0.75rem;
+    padding: 0.3125rem 0.75rem;
     font-size: 0.875rem;
-    font-weight: 700;
+    font-weight: 500;
     line-height: 1.25rem;
-    min-height: 2.25rem;
+    min-height: 2.125rem;
     text-decoration: none;
+    transition: background 120ms ease;
   }
   .btn:hover {
-    background: var(--color-ink);
-    color: var(--color-paper);
+    background: var(--color-hover);
   }
   .btn-accent,
   .btn-accent:visited {
-    background: var(--color-accent);
+    background: var(--color-ink);
+    border-color: var(--color-ink);
     color: var(--color-paper);
+  }
+  .btn-accent:hover {
+    background: #4b4943;
   }
   .seg {
     display: inline-flex;
-    border: 2px solid var(--color-ink);
+    gap: 2px;
+    padding: 2px;
+    border-radius: 6px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-rule);
   }
   .seg > button,
   .seg > a {
-    font-family: var(--font-mono);
     font-size: 0.8125rem;
-    padding: 0.375rem 0.625rem;
-    min-height: 2rem;
-    color: var(--color-ink);
+    font-weight: 500;
+    padding: 0.25rem 0.625rem;
+    min-height: 1.875rem;
+    border-radius: 4px;
+    color: var(--color-muted-strong);
     text-decoration: none;
   }
-  .seg > * + * {
-    border-left: 2px solid var(--color-ink);
+  .seg > button:hover,
+  .seg > a:hover {
+    background: var(--color-hover);
   }
   .seg > [aria-pressed="true"],
   .seg > [aria-current="true"] {
-    background: var(--color-ink);
-    color: var(--color-paper);
-  }
-  .dark-section a:not(.btn) {
-    color: var(--color-paper);
-  }
-  .dark-section .seg {
-    border-color: var(--color-paper);
-  }
-  .dark-section .seg > * + * {
-    border-color: var(--color-paper);
-  }
-  .dark-section .seg > button {
-    color: var(--color-paper);
-  }
-  .dark-section .seg > [aria-pressed="true"] {
     background: var(--color-paper);
     color: var(--color-ink);
+    box-shadow: 0 0 0 1px rgba(15, 15, 15, 0.06), 0 1px 2px rgba(15, 15, 15, 0.08);
+  }
+  /* Notion-style tag: a small tinted pill. Colours come from components/Tag.tsx. */
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    max-width: 100%;
+    border-radius: 3px;
+    padding: 0 0.375rem;
+    font-size: 0.8125rem;
+    line-height: 1.375rem;
+    font-weight: 400;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-decoration: none;
+  }
+  a.tag:hover {
+    filter: brightness(0.97);
+  }
+  .tag-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    flex: none;
+    border-radius: 9999px;
   }
   .sr-only-focusable:not(:focus) {
     position: absolute;
@@ -195,35 +225,27 @@
   }
   .prose-editorial h2 {
     font-size: 1.5rem;
-    line-height: 1.2;
-    margin-block: 2.25rem 0.75rem;
-    font-weight: 700;
+    line-height: 1.3;
+    margin-block: 2.25rem 0.5rem;
+    font-weight: 600;
   }
   .prose-editorial h3 {
-    font-size: 1.125rem;
-    font-weight: 700;
-    margin-block: 1.5rem 0.5rem;
+    font-size: 1.1875rem;
+    line-height: 1.3;
+    font-weight: 600;
+    margin-block: 1.5rem 0.375rem;
   }
   .prose-editorial ul {
-    list-style: square;
+    list-style: disc;
     padding-left: 1.5rem;
     margin-block: 0 1rem;
   }
   .prose-editorial ul > li {
     margin-bottom: 0.25rem;
-  }
-  .prose-editorial a {
-    color: var(--color-link);
-    text-decoration: underline;
-  }
-  .prose-editorial a:visited {
-    color: var(--color-visited);
-  }
-  .prose-editorial a:hover {
-    color: var(--color-accent);
+    padding-left: 0.125rem;
   }
   .prose-editorial strong {
-    font-weight: 700;
+    font-weight: 600;
   }
 }
 

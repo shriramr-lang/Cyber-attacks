@@ -36,7 +36,7 @@ export default async function AdvisoriesPage({ searchParams }: { searchParams: S
         <div className="mt-10"><NotConfigured what="advisories" /></div>
       ) : (
         <>
-          <form method="get" action="/advisories" className="mt-10 grid gap-3 border-t border-ink pt-6 md:grid-cols-[1fr_auto_auto_auto]" role="search">
+          <form method="get" action="/advisories" className="mt-10 grid gap-3 border-t border-rule pt-6 md:grid-cols-[1fr_auto_auto_auto]" role="search">
             <AutoSubmit />
             <label className="sr-only" htmlFor="aq">Search advisories</label>
             <input id="aq" name="q" type="search" defaultValue={q.q} placeholder="Search by title or CVE ID (e.g. CVE-2026-12345)" className="field w-full" />
@@ -59,7 +59,7 @@ export default async function AdvisoriesPage({ searchParams }: { searchParams: S
               Advisories are collected daily from CISA, NIST NVD and other official sources once the pipeline is running.
             </EmptyState>
           ) : (
-            <ol className="mt-4 border-t border-ink">
+            <ol className="mt-4 border-t border-rule">
               {data.rows.map((a) => (
                 <li key={a.id} className="grid gap-2 border-b border-rule py-5 md:grid-cols-12 md:gap-6">
                   <div className="mono text-[0.8125rem] text-muted-strong md:col-span-2">

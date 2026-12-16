@@ -1,11 +1,12 @@
 import { bucketIndex, granularityFor, makeBuckets } from "@/components/charts/buckets";
 import type { BarItem } from "@/components/charts/BarList";
 import type { TimeValue } from "@/components/charts/TimeBars";
+import { categoryHref, countryHref, industryHref } from "./browse";
 import { countryName } from "./countries";
 import { daysBetween, isoDay } from "./format";
 import { rangeStart, type RangeKey } from "./index-data";
 import { CATEGORIES, industryName, INITIAL_ACCESS_LABEL } from "./taxonomy";
-import type { IndexEntry } from "./types";
+import type { AttackCategory, IndexEntry } from "./types";
 
 /** Earliest reported date in the full dataset: before it there is no data, not zero. */
 export function coverageStart(all: IndexEntry[]): string | null {
@@ -64,18 +65,18 @@ export function ranked(counts: Map<string, number>, limit: number, label: (k: st
 
 export const byIndustry = (entries: IndexEntry[], limit = 8) => {
   const { counts, missing } = countBy(entries, (e) => e.industry);
-  return { items: ranked(counts, limit, (k) => industryName(k) ?? k, (k) => `/database?industry=${k}`), missing };
+  return { items: ranked(counts, limit, (k) => industryName(k) ?? k, (k) => industryHref(k)), missing };
 };
 
 export const byCountry = (entries: IndexEntry[], limit = 8) => {
   const { counts, missing } = countBy(entries, (e) => e.country);
-  return { items: ranked(counts, limit, (k) => countryName(k) ?? k, (k) => `/database?country=${k}`), missing };
+  return { items: ranked(counts, limit, (k) => countryName(k) ?? k, (k) => countryHref(k)), missing };
 };
 
 export const byCategory = (entries: IndexEntry[]) => {
   const { counts } = countBy(entries, (e) => e.category);
   const order = CATEGORIES.map((c) => c.value as string);
-  return ranked(counts, 20, (k) => CATEGORIES.find((c) => c.value === k)?.label ?? k, (k) => `/database?category=${k}`)
+  return ranked(counts, 20, (k) => CATEGORIES.find((c) => c.value === k)?.label ?? k, (k) => categoryHref(k as AttackCategory))
     .sort((a, b) => b.value - a.value || order.indexOf(a.key) - order.indexOf(b.key));
 };
 

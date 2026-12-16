@@ -1,3 +1,4 @@
+import { Tag } from "./Tag";
 import { formatDateTime } from "@/lib/format";
 import { SOURCE_TYPE_LABEL } from "@/lib/taxonomy";
 import type { PublicSource } from "@/lib/types";
@@ -53,36 +54,36 @@ export function SourceTable({ sources, headingLevel = 2 }: { sources: PublicSour
       {[...groups].map(([type, list]) => (
         <section key={type} className="mb-10">
           <Heading className="label text-muted-strong">{SOURCE_TYPE_LABEL[type] ?? type}</Heading>
-          <table className="mt-2 w-full min-w-[36rem] border-collapse border-2 border-ink text-left text-sm leading-snug">
+          <table className="mt-2 w-full min-w-[36rem] border-collapse border-t border-rule text-left text-sm leading-snug">
             <thead>
-              <tr className="label bg-surface">
-                <th scope="col" className="border border-ink px-2 py-1.5">Source</th>
-                <th scope="col" className="border border-ink px-2 py-1.5">Method</th>
-                <th scope="col" className="border border-ink px-2 py-1.5">Reliability</th>
-                <th scope="col" className="border border-ink px-2 py-1.5">Status</th>
-                <th scope="col" className="border border-ink px-2 py-1.5">Last successful fetch</th>
+              <tr className="label text-muted">
+                <th scope="col" className="border-b border-rule px-2.5 py-2 font-normal">Source</th>
+                <th scope="col" className="border-b border-rule px-2.5 py-2 font-normal">Method</th>
+                <th scope="col" className="border-b border-rule px-2.5 py-2 font-normal">Reliability</th>
+                <th scope="col" className="border-b border-rule px-2.5 py-2 font-normal">Status</th>
+                <th scope="col" className="border-b border-rule px-2.5 py-2 font-normal">Last successful fetch</th>
               </tr>
             </thead>
             <tbody>
               {toRows(list).map((r) => (
-                <tr key={r.key}>
-                  <td className="border border-ink px-2 py-1.5">
+                <tr key={r.key} className="hover:bg-surface">
+                  <td className="border-b border-rule px-2.5 py-2">
                     <a href={r.homepage_url} target="_blank" rel="noopener noreferrer" className="link">{r.name}</a>
                   </td>
-                  <td className="border border-ink px-2 py-1.5 text-muted-strong">{methodLabel(r)}</td>
-                  <td className="border border-ink px-2 py-1.5">{RELIABILITY[r.reliability] ?? r.reliability}</td>
-                  <td className="border border-ink px-2 py-1.5">
+                  <td className="border-b border-rule px-2.5 py-2 text-muted-strong">{methodLabel(r)}</td>
+                  <td className="border-b border-rule px-2.5 py-2">{RELIABILITY[r.reliability] ?? r.reliability}</td>
+                  <td className="border-b border-rule px-2.5 py-2">
                     {r.state === "inactive" ? (
-                      <span className="text-muted-strong">Not active</span>
+                      <Tag tone={{ bg: "#F1F1EF", fg: "#55534E", dot: "#A6A299" }}>Not active</Tag>
                     ) : r.state === "working" ? (
-                      "Working"
+                      <Tag tone={{ bg: "#EDF3EC", fg: "#2F5E3F", dot: "#4F9768" }}>Working</Tag>
                     ) : r.state === "failed" ? (
-                      <span className="text-accent">Last fetch failed</span>
+                      <Tag tone={{ bg: "#FDEBEC", fg: "#9F2F2D", dot: "#E03E3E" }}>Last fetch failed</Tag>
                     ) : (
-                      <span className="text-muted-strong">Not fetched yet</span>
+                      <Tag tone={{ bg: "#F1F1EF", fg: "#55534E", dot: "#A6A299" }}>Not fetched yet</Tag>
                     )}
                   </td>
-                  <td className="mono border border-ink px-2 py-1.5 text-[0.8125rem] text-muted-strong">{r.last_success_at ? formatDateTime(r.last_success_at) : "Never"}</td>
+                  <td className="mono border-b border-rule px-2.5 py-2 text-[0.8125rem] text-muted-strong">{r.last_success_at ? formatDateTime(r.last_success_at) : "Never"}</td>
                 </tr>
               ))}
             </tbody>

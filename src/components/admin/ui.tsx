@@ -167,10 +167,10 @@ export function Stat({ label, value, href, tone }: { label: string; value: React
     </>
   );
   return href ? (
-    <Link href={href} className="block border-t border-ink pt-3 hover:text-accent">
+    <Link href={href} className="block border-t border-rule pt-3 hover:text-accent">
       {inner}
     </Link>
   ) : (
-    <div className="border-t border-ink pt-3">{inner}</div>
+    <div className="border-t border-rule pt-3">{inner}</div>
   );
 }

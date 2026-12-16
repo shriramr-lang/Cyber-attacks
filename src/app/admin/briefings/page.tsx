@@ -45,7 +45,7 @@ export default function Briefings() {
         <code className="mono">BRIEFING_AUTO_PUBLISH</code> is enabled). Check every statement against the linked sources.
       </PageHead>
 
-      <div className="mt-8 flex flex-wrap items-end gap-3 border-b border-ink pb-4">
+      <div className="mt-8 flex flex-wrap items-end gap-3 border-b border-rule pb-4">
         <label className="grid gap-1.5">
           <span className="label text-muted-strong">Edition date</span>
           <input className="field mono" type="date" value={genDate} max={isoDay(new Date())} onChange={(e) => setGenDate(e.target.value)} />
@@ -159,7 +159,7 @@ function Editor({ briefing, onChange }: { briefing: BriefingRow; onChange: () =>
 
       <ol className="mt-8">
         {items.map((it, i) => (
-          <li key={`${it.incident_id ?? i}-${i}`} className="border-t border-ink py-5">
+          <li key={`${it.incident_id ?? i}-${i}`} className="border-t border-rule py-5">
             <div className="flex flex-wrap items-baseline justify-between gap-3">
               <p className="label text-muted-strong">
                 {String(i + 1).padStart(2, "0")} · {it.organisation ?? "Record"}
@@ -203,9 +203,9 @@ function Editor({ briefing, onChange }: { briefing: BriefingRow; onChange: () =>
           </li>
         ))}
       </ol>
-      {items.length === 0 && <p className="border-t border-ink py-6 text-sm text-muted-strong">This briefing has no items.</p>}
+      {items.length === 0 && <p className="border-t border-rule py-6 text-sm text-muted-strong">This briefing has no items.</p>}
 
-      <div className="sticky bottom-0 flex flex-wrap items-center gap-2 border-t border-ink bg-paper py-4">
+      <div className="sticky bottom-0 flex flex-wrap items-center gap-2 border-t border-rule bg-paper py-4">
         {briefing.status !== "published" && (
           <button className="btn btn-accent" onClick={() => save("published", "Published.")} disabled={Boolean(action.pending)}>
             {dirty ? "Save and publish" : "Publish"}

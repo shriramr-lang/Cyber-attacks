@@ -48,7 +48,7 @@ export default function ReviewQueue() {
         possible duplicates. Publish only what the linked sources support.
       </PageHead>
 
-      <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-b border-ink pb-4">
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-b border-rule pb-4">
         <div className="seg" role="group" aria-label="Filter">
           {FILTERS.map((f) => (
             <button
@@ -176,7 +176,7 @@ function ReviewCard({ row, links, onDone, onChange }: { row: QueueRow; links: So
 
       <div className="flex flex-col gap-6">
         <div>
-          <p className="label border-b border-ink pb-2 text-muted-strong">Sources ({links.length})</p>
+          <p className="label border-b border-rule pb-2 text-muted-strong">Sources ({links.length})</p>
           {links.length === 0 && <p className="mt-2 text-sm text-accent">No linked source — this record cannot be published.</p>}
           <ol className="mt-1">
             {links.map((l) => (

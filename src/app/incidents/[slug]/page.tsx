@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { IncidentTable } from "@/components/IncidentTable";
 import { NotConfigured } from "@/components/NotConfigured";
+import { CategoryTag, SeverityTag, StatusTag, Tag } from "@/components/Tag";
+import { categoryHref, countryHref, industryHref } from "@/lib/browse";
 import { DEMO_MODE, isConfigured, plumCyberUrl, SITE_NAME, SITE_URL } from "@/lib/config";
 import { coverFor } from "@/lib/cover";
 import { hasRequestForm } from "@/lib/hubspot";
@@ -16,7 +18,6 @@ import {
   ORGANISATION_TYPE_LABEL,
   SEVERITY_LABEL,
   VERIFICATION,
-  VERIFICATION_LABEL,
   industryName,
 } from "@/lib/taxonomy";
 import type { Incident, Revision, SourceLink } from "@/lib/types";
@@ -89,35 +90,32 @@ export default async function IncidentPage({ params }: Props) {
       {!DEMO_MODE && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       )}
-      <nav aria-label="Breadcrumb" className="mono text-sm">
-        <Link href="/database">The database</Link>
-        <span aria-hidden="true"> / </span>
-        <span aria-current="page">{i.public_id}</span>
+      <nav aria-label="Breadcrumb" className="text-sm text-muted">
+        <Link href="/database" className="no-underline hover:underline">The database</Link>
+        {i.country_code && (
+          <>
+            <span aria-hidden="true" className="px-1.5">/</span>
+            <Link href={countryHref(i.country_code)} className="no-underline hover:underline">{i.country_name}</Link>
+          </>
+        )}
+        <span aria-hidden="true" className="px-1.5">/</span>
+        <span aria-current="page" className="mono">{i.public_id}</span>
       </nav>
 
-      <header className="mt-4 border-b-4 border-ink pb-6">
-        <p className="label flex flex-wrap gap-x-2 gap-y-1">
-          {DEMO_MODE && (
-            <>
-              <span className="text-accent">Fictional demo record</span>
-              <span aria-hidden="true">|</span>
-            </>
-          )}
-          <span>{CATEGORY_LABEL[i.category]}</span>
-          <span aria-hidden="true">|</span>
-          <span className={i.verification_status === "confirmed" ? "text-ink" : ""}>{VERIFICATION_LABEL[i.verification_status]}</span>
-          {i.severity !== "unknown" && (
-            <>
-              <span aria-hidden="true">|</span>
-              <span className={i.severity === "critical" ? "text-accent" : ""}>{SEVERITY_LABEL[i.severity]} severity</span>
-            </>
-          )}
+      <header className="mt-5">
+        <p className="flex flex-wrap items-center gap-1.5">
+          {DEMO_MODE && <Tag tone={{ bg: "#FDEBEC", fg: "#9F2F2D" }}>Fictional demo record</Tag>}
+          <CategoryTag category={i.category} href={categoryHref(i.category)} />
+          <StatusTag status={i.verification_status} />
+          {i.severity !== "unknown" && <Tag tone={{ bg: "#F1F1EF", fg: "#55534E" }}>{SEVERITY_LABEL[i.severity]} severity</Tag>}
         </p>
-        <h1 className="mt-2 max-w-5xl text-headline font-bold">{i.organisation_name}</h1>
-        <p className="mt-3 text-lg">
-          {[i.country_name ?? "Country not disclosed", industry ?? "Industry not disclosed"].join(", ")}
+        <h1 className="mt-3 max-w-5xl text-headline font-bold">{i.organisation_name}</h1>
+        <p className="mt-2 text-lg text-muted-strong">
+          {i.country_code ? <Link href={countryHref(i.country_code)}>{i.country_name}</Link> : "Country not disclosed"}
+          {", "}
+          {i.industry_slug && industry ? <Link href={industryHref(i.industry_slug)}>{industry}</Link> : (industry ?? "Industry not disclosed")}
         </p>
-        <dl className="mt-5 grid grid-cols-2 border-2 border-ink sm:grid-cols-4">
+        <dl className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-md border border-rule bg-rule sm:grid-cols-4">
           <KeyDate label="Date of attack" value={i.attack_date ? formatDate(i.attack_date, i.attack_date_precision) : NOT_DISCLOSED} muted={!i.attack_date} />
           <KeyDate label="Date reported" value={formatDate(i.reported_date)} />
           <KeyDate label="Affected individuals" value={i.affected_count !== null ? formatNumber(i.affected_count) : NOT_DISCLOSED} muted={i.affected_count === null} />
@@ -128,22 +126,22 @@ export default async function IncidentPage({ params }: Props) {
       <div className="mt-8 grid gap-10 lg:grid-cols-12">
         <div className="lg:col-span-7">
           {i.verification_status !== "confirmed" && (
-            <p className="mb-6 border-2 border-ink bg-mark p-3 text-[0.9375rem]">
+            <p className="mb-8 rounded-md bg-mark px-4 py-3 text-[0.9375rem]">
               <strong className="font-medium">{verification.label}.</strong> {verification.description}
               {i.verification_status === "alleged" && " The details below describe the claim, not established facts."}
             </p>
           )}
-          <h2 className="border-b-2 border-ink pb-1 text-lg font-bold">What happened</h2>
-          <p className="mt-2 text-xl sm:text-2xl">{i.description}</p>
+          <h2 className="text-xl font-semibold">What happened</h2>
+          <p className="mt-2 text-lg leading-relaxed sm:text-xl">{i.description}</p>
 
           <Technical incident={i} />
 
-          <h2 className="mt-8 border-b-2 border-ink pb-1 text-lg font-bold">Known impact</h2>
+          <h2 className="mt-10 text-xl font-semibold">Known impact</h2>
           <ImpactText incident={i} />
 
           <Cover incident={i} />
 
-          <h2 className="mt-8 border-b-2 border-ink pb-1 text-lg font-bold">Attribution</h2>
+          <h2 className="mt-10 text-xl font-semibold">Attribution</h2>
           <p className="mt-2">
             {i.threat_actor_name ? (
               <>
@@ -161,21 +159,27 @@ export default async function IncidentPage({ params }: Props) {
         </div>
 
         <aside className="lg:col-span-4 lg:col-start-9">
-          <h2 className="pb-1 text-lg font-bold">Record</h2>
-          <dl className="border-2 border-ink text-sm">
+          <h2 className="label pb-2 text-muted">Record</h2>
+          <dl className="border-t border-rule pt-1.5 text-sm">
             <Fact label="Record ID" mono>{i.public_id}</Fact>
             <Fact label="Organisation">{i.organisation_name}</Fact>
             <Fact label="Organisation type">{ORGANISATION_TYPE_LABEL[i.organisation_type]}</Fact>
-            <Fact label="Country">{i.country_code ? <Link href={`/database?country=${i.country_code}`} className="link">{i.country_name}</Link> : null}</Fact>
+            <Fact label="Country">{i.country_code ? <Link href={countryHref(i.country_code)} className="link">{i.country_name}</Link> : null}</Fact>
             <Fact label="City">{i.city}</Fact>
-            <Fact label="Industry">{i.industry_slug ? <Link href={`/database?industry=${i.industry_slug}`} className="link">{industry}</Link> : null}</Fact>
-            <Fact label="Attack category"><Link href={`/database?category=${i.category}`} className="link">{CATEGORY_LABEL[i.category]}</Link></Fact>
-            {i.secondary_categories?.length ? <Fact label="Also involves">{i.secondary_categories.map((c) => CATEGORY_LABEL[c]).join(", ")}</Fact> : null}
+            <Fact label="Industry">{i.industry_slug ? <Link href={industryHref(i.industry_slug)} className="link">{industry}</Link> : null}</Fact>
+            <Fact label="Attack type"><CategoryTag category={i.category} href={categoryHref(i.category)} /></Fact>
+            {i.secondary_categories?.length ? (
+              <Fact label="Also involves">
+                <span className="flex flex-wrap gap-1">
+                  {i.secondary_categories.map((c) => <CategoryTag key={c} category={c} href={categoryHref(c)} />)}
+                </span>
+              </Fact>
+            ) : null}
             <Fact label="Date of attack" mono>{i.attack_date ? formatDate(i.attack_date, i.attack_date_precision) : null}</Fact>
             <Fact label="Date reported" mono>{formatDate(i.reported_date)}</Fact>
             <Fact label="Incident status">{i.incident_status !== "unknown" ? INCIDENT_STATUS_LABEL[i.incident_status] : null}</Fact>
-            <Fact label="Severity">{i.severity !== "unknown" ? SEVERITY_LABEL[i.severity] : null}</Fact>
-            <Fact label="Verification">{VERIFICATION_LABEL[i.verification_status]}</Fact>
+            <Fact label="Severity">{i.severity !== "unknown" ? <SeverityTag severity={i.severity} /> : null}</Fact>
+            <Fact label="Verification"><StatusTag status={i.verification_status} /></Fact>
             <Fact label="Threat actor">{i.threat_actor_name}</Fact>
             <Fact label="Affected individuals" mono>{i.affected_count !== null ? formatNumber(i.affected_count) : null}</Fact>
             <Fact label="Financial impact" mono>{i.financial_impact_usd !== null ? formatUsd(i.financial_impact_usd) : null}</Fact>
@@ -188,7 +192,7 @@ export default async function IncidentPage({ params }: Props) {
             <Fact label="Date detected" mono>{i.technical?.discovered_date ? formatDate(i.technical.discovered_date) : null}</Fact>
             <Fact label="Last updated" mono>{formatDateTime(i.updated_at)}</Fact>
           </dl>
-          <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 border-t border-rule pt-3 text-sm text-muted-strong">
             <Link href="/methodology">How records are verified</Link>
             {hasRequestForm && <Link href={`/contact?type=correction&record=${i.public_id}#request`}>Suggest a correction</Link>}
           </p>
@@ -199,14 +203,14 @@ export default async function IncidentPage({ params }: Props) {
 
       {related.sameOrg.length > 0 && (
         <section className="mt-12">
-          <h2 className="border-t-4 border-ink pt-2 text-xl font-bold">Other incidents involving {i.organisation_name}</h2>
-          <div className="mt-2"><IncidentTable rows={related.sameOrg} caption={`Other incidents involving ${i.organisation_name}`} /></div>
+          <h2 className="text-xl font-semibold">Other incidents involving {i.organisation_name}</h2>
+          <div className="mt-3"><IncidentTable rows={related.sameOrg} caption={`Other incidents involving ${i.organisation_name}`} /></div>
         </section>
       )}
       {related.sameActor.length > 0 && i.threat_actor_name && (
         <section className="mt-10">
-          <h2 className="border-t-4 border-ink pt-2 text-xl font-bold">Other incidents attributed to {i.threat_actor_name}</h2>
-          <div className="mt-2"><IncidentTable rows={related.sameActor} caption={`Other incidents attributed to ${i.threat_actor_name}`} /></div>
+          <h2 className="text-xl font-semibold">Other incidents attributed to {i.threat_actor_name}</h2>
+          <div className="mt-3"><IncidentTable rows={related.sameActor} caption={`Other incidents attributed to ${i.threat_actor_name}`} /></div>
         </section>
       )}
     </article>
@@ -215,9 +219,9 @@ export default async function IncidentPage({ params }: Props) {
 
 function KeyDate({ label, value, muted = false }: { label: string; value: string; muted?: boolean }) {
   return (
-    <div className="border border-ink p-3">
-      <dt className="label">{label}</dt>
-      <dd className={`mono mt-1 text-lg font-bold ${muted ? "font-normal text-muted-strong" : ""}`}>{value}</dd>
+    <div className="bg-paper px-3.5 py-3">
+      <dt className="label text-muted">{label}</dt>
+      <dd className={`mono mt-0.5 text-lg font-semibold ${muted ? "font-normal text-muted" : ""}`}>{value}</dd>
     </div>
   );
 }
@@ -225,9 +229,9 @@ function KeyDate({ label, value, muted = false }: { label: string; value: string
 function Fact({ label, children, mono = false }: { label: string; children: React.ReactNode; mono?: boolean }) {
   const empty = children === null || children === undefined || children === "";
   return (
-    <div className="grid grid-cols-[9.5rem_1fr] border-b border-ink last:border-b-0">
-      <dt className="border-r border-ink bg-surface px-2 py-1.5 font-bold">{label}</dt>
-      <dd className={`px-2 py-1.5 ${mono && !empty ? "mono" : ""} ${empty ? "text-muted-strong" : ""}`}>{empty ? NOT_DISCLOSED : children}</dd>
+    <div className="-mx-1.5 grid grid-cols-[9rem_1fr] gap-2 rounded px-1.5 py-1.5 hover:bg-surface">
+      <dt className="text-muted">{label}</dt>
+      <dd className={`min-w-0 break-words ${mono && !empty ? "mono" : ""} ${empty ? "text-muted" : ""}`}>{empty ? NOT_DISCLOSED : children}</dd>
     </div>
   );
 }
@@ -264,7 +268,7 @@ function Technical({ incident: i }: { incident: Incident }) {
   const response = (t?.response ?? "").split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
   return (
     <>
-      <h2 className="mt-8 border-b-2 border-ink pb-1 text-lg font-bold">How it happened</h2>
+      <h2 className="mt-10 text-xl font-semibold">How it happened</h2>
       {tags.length > 0 && <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-strong">{tags}</p>}
       {t?.how_it_happened ? (
         <p className="mt-2">{t.how_it_happened}</p>
@@ -278,14 +282,14 @@ function Technical({ incident: i }: { incident: Incident }) {
         </p>
       )}
 
-      <h2 className="mt-8 border-b-2 border-ink pb-1 text-lg font-bold">Why it happened</h2>
+      <h2 className="mt-10 text-xl font-semibold">Why it happened</h2>
       {t?.root_cause ? (
         <p className="mt-2">{t.root_cause}</p>
       ) : (
         <p className="mt-3 text-muted-strong">Root cause not disclosed. Cyberattacks.fyi records a cause only when the organisation, investigators or the reporting state it.</p>
       )}
 
-      <h2 className="mt-8 border-b-2 border-ink pb-1 text-lg font-bold">Response and remediation</h2>
+      <h2 className="mt-10 text-xl font-semibold">Response and remediation</h2>
       {response.length ? (
         <div className="mt-2 space-y-3">
           {response.map((p, n) => {
@@ -329,14 +333,14 @@ function ImpactText({ incident: i }: { incident: Incident }) {
 
 function Sources({ sources }: { sources: SourceLink[] }) {
   return (
-    <section className="mt-8">
-      <h2 className="border-b-2 border-ink pb-1 text-lg font-bold">Sources</h2>
-      <ol className="mt-2">
+    <section className="mt-10">
+      <h2 className="text-xl font-semibold">Sources</h2>
+      <ol className="mt-2 border-t border-rule">
         {sources.map((s, n) => (
-          <li key={s.source_item_id} className="grid grid-cols-[2rem_1fr] gap-2 border-b border-ink py-2">
-            <span className="mono text-[0.875rem]">{n + 1}.</span>
+          <li key={s.source_item_id} className="grid grid-cols-[2rem_1fr] gap-2 border-b border-rule py-2">
+            <span className="mono text-[0.875rem] text-muted">{n + 1}.</span>
             <div>
-              <a href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="link font-bold">
+              <a href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="link font-medium">
                 {s.title}
                 <span className="sr-only"> (opens in a new tab)</span>
               </a>
@@ -378,12 +382,12 @@ const FIELD_LABEL: Record<string, string> = {
 function History({ revisions }: { revisions: Revision[] }) {
   return (
     <section className="mt-12 max-w-3xl">
-      <h2 className="border-t-4 border-ink pt-2 text-xl font-bold">Record history</h2>
-      <ol className="mt-2">
+      <h2 className="text-xl font-semibold">Record history</h2>
+      <ol className="mt-2 border-t border-rule">
         {revisions.map((r) => {
           const fields = [...new Set(Object.keys(r.changes ?? {}).filter((k) => FIELD_LABEL[k]).map((k) => FIELD_LABEL[k]))];
           return (
-            <li key={String(r.id)} className="grid grid-cols-[8.5rem_1fr] gap-3 border-b border-ink py-2 text-sm">
+            <li key={String(r.id)} className="grid grid-cols-[8.5rem_1fr] gap-3 border-b border-rule py-2 text-sm">
               <span className="mono text-[0.8125rem] text-muted-strong">{formatDate(r.created_at)}</span>
               <span>
                 {REVISION_LABEL[r.kind] ?? r.kind}
@@ -410,9 +414,9 @@ function Cover({ incident: i }: { incident: Incident }) {
   const { lines, watch } = coverFor(i);
   if (!lines.length) return null;
   return (
-    <section className="mt-8 border-2 border-ink" aria-labelledby="cover-title">
-      <div className="border-b-2 border-ink bg-mark px-3 py-2">
-        <h2 id="cover-title" className="text-lg font-bold">Where cyber insurance could have helped</h2>
+    <section className="mt-10 overflow-hidden rounded-md border border-rule" aria-labelledby="cover-title">
+      <div className="border-b border-rule bg-surface px-4 py-3">
+        <h2 id="cover-title" className="text-lg font-semibold">Where cyber insurance could have helped</h2>
         <p className="text-[0.875rem]">
           {i.verification_status === "alleged" ? "If the claim is true, these" : "These"} parts of a cyber insurance policy sold in India match what
           is known about this attack.
@@ -420,26 +424,28 @@ function Cover({ incident: i }: { incident: Incident }) {
       </div>
       <ul>
         {lines.map((l) => (
-          <li key={l.section} className="grid gap-1 border-b border-ink px-3 py-2.5 sm:grid-cols-[7.5rem_1fr] sm:gap-3">
-            <span className={`label self-start ${l.kind === "liability" ? "text-accent" : "text-muted-strong"}`}>
-              {l.kind === "liability" ? "Liability" : "Own costs"}
+          <li key={l.section} className="grid gap-1 border-b border-rule px-4 py-3 sm:grid-cols-[7.5rem_1fr] sm:gap-3">
+            <span className="self-start">
+              <Tag tone={l.kind === "liability" ? { bg: "#FDEBEC", fg: "#9F2F2D" } : { bg: "#E7F3F8", fg: "#1F5A80" }}>
+                {l.kind === "liability" ? "Liability" : "Own costs"}
+              </Tag>
             </span>
             <div>
-              <p className="font-bold">{l.section}</p>
+              <p className="font-medium">{l.section}</p>
               <p className="text-[0.9375rem]">{l.why}</p>
             </div>
           </li>
         ))}
       </ul>
       {watch.length > 0 && (
-        <div className="border-b border-ink px-3 py-2.5 text-[0.875rem]">
-          <p className="font-bold">Worth checking</p>
+        <div className="border-b border-rule px-4 py-3 text-[0.875rem]">
+          <p className="font-medium">Worth checking</p>
           <ul className="prose-editorial mt-1">
             {watch.map((w) => <li key={w}>{w}</li>)}
           </ul>
         </div>
       )}
-      <div className="px-3 py-3">
+      <div className="px-4 py-3">
         <a href={plumCyberUrl("incident_cover")} className="btn btn-accent shrink-0">
           Get a cyber quote from Plum
         </a>

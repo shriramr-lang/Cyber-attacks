@@ -7,16 +7,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { countryName } from "@/lib/countries";
 import { formatDate, formatNumber, NOT_DISCLOSED } from "@/lib/format";
 import { filterByRange, loadIndex, RANGES, type RangeKey } from "@/lib/index-data";
-import { CATEGORY_LABEL, INDUSTRIES, VERIFICATION_LABEL, industryName } from "@/lib/taxonomy";
+import { CategoryTag, StatusTag } from "@/components/Tag";
+import { CATEGORY_LABEL, INDUSTRIES, industryName } from "@/lib/taxonomy";
 import type { IndexEntry } from "@/lib/types";
 import { computeLayout, type CloudLayout, type CloudNode, type GroupBy } from "./layout";
 
-const INK = "#000000";
-const ACCENT = "#D40000";
+const INK = "#37352F";
+const ACCENT = "#E03E3E";
 const PAPER = "#FFFFFF";
-const CONFIRMED = "#000000";
-const REPORTED = "#8C8C8C";
-const LABEL = "#000000";
+const CONFIRMED = "#37352F";
+const REPORTED = "#ACABA6";
+const LABEL = "#37352F";
 
 type Status = "loading" | "ready" | "error";
 
@@ -102,9 +103,9 @@ export function CyberCloud() {
         )}
       </div>
 
-      <div className="flex flex-col gap-2 border-t-2 border-ink py-2 text-[0.8125rem] md:flex-row md:items-center md:justify-between">
+      <div className="flex flex-col gap-2 border-t border-rule py-2 text-[0.8125rem] md:flex-row md:items-center md:justify-between">
         <Legend />
-        <p className="font-bold">Hover a circle to see what happened. Click to open the record.</p>
+        <p className="text-muted-strong">Hover a circle to see what happened. Click to open the record.</p>
       </div>
 
       {status === "loading" && <Frame>Loading the cloud…</Frame>}
@@ -367,7 +368,7 @@ function Tooltip({ node, layout, pinned }: { node: CloudNode; layout: CloudLayou
   const above = node.y > 150;
   return (
     <div
-      className="pointer-events-none absolute z-10 w-[250px] -translate-x-1/2 border-2 border-ink bg-paper p-3 text-left"
+      className="pointer-events-none absolute z-10 w-[260px] -translate-x-1/2 rounded-md border border-rule bg-paper p-3 text-left shadow-[0_8px_24px_rgba(15,15,15,0.12)]"
       style={{ left, top: above ? node.y - node.r - 10 : node.y + node.r + 10, transform: `translate(-50%, ${above ? "-100%" : "0"})` }}
       role="tooltip"
     >
@@ -378,13 +379,13 @@ function Tooltip({ node, layout, pinned }: { node: CloudNode; layout: CloudLayou
         <dd>{countryName(e.country) ?? NOT_DISCLOSED}</dd>
         <dt className="text-muted-strong">{e.attack ? "Attack" : "Reported"}</dt>
         <dd className="mono">{formatDate(e.attack ?? e.reported)}</dd>
-        <dt className="text-muted-strong">Category</dt>
-        <dd>{CATEGORY_LABEL[e.category]}</dd>
+        <dt className="text-muted-strong">Attack type</dt>
+        <dd><CategoryTag category={e.category} /></dd>
         <dt className="text-muted-strong">Status</dt>
-        <dd>{VERIFICATION_LABEL[e.verification]}</dd>
+        <dd><StatusTag status={e.verification} /></dd>
       </dl>
       {pinned && (
-        <Link href={`/incidents/${e.slug}`} className="pointer-events-auto label mt-3 inline-block text-accent">
+        <Link href={`/incidents/${e.slug}`} className="pointer-events-auto label mt-3 inline-block">
           Open record
         </Link>
       )}

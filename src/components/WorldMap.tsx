@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { feature } from "topojson-client";
 import type { GeometryCollection, Topology } from "topojson-specification";
+import { countryHref } from "@/lib/browse";
 import { countryByCode, countryByNumeric } from "@/lib/countries";
 import { formatNumber, plural } from "@/lib/format";
 import { loadIndex } from "@/lib/index-data";
@@ -89,7 +90,7 @@ export function WorldMap() {
   const top = markers.slice(0, 8);
   const total = counts ? [...counts.values()].reduce((a, b) => a + b, 0) : 0;
   const hovered = hover ? { ...hover, country: countryByCode(hover.code), n: counts?.get(hover.code) ?? 0 } : null;
-  const open = (code: string) => router.push(`/database?country=${code}`);
+  const open = (code: string) => router.push(countryHref(code));
 
   return (
     <div className="grid gap-10 lg:grid-cols-12">
@@ -112,10 +113,10 @@ export function WorldMap() {
                   <path
                     key={s.id ?? i}
                     d={s.d}
-                    fill={n ? "#555555" : "#222222"}
-                    stroke="#000000"
+                    fill={n ? "#D3D1CB" : "#EDECE9"}
+                    stroke="#FFFFFF"
                     strokeWidth={0.5}
-                    className={n ? "cursor-pointer transition-[fill] hover:fill-[#777777]" : ""}
+                    className={n ? "cursor-pointer transition-[fill] hover:fill-[#BDBBB5]" : ""}
                     onClick={n && s.code ? () => open(s.code!) : undefined}
                     onMouseMove={n && s.code ? (e) => setHover({ code: s.code!, ...rel(e, wrapRef.current) }) : undefined}
                     onMouseLeave={() => setHover(null)}
@@ -129,7 +130,7 @@ export function WorldMap() {
               {markers.map((m) => (
                 <a
                   key={m.code}
-                  href={`/database?country=${m.code}`}
+                  href={countryHref(m.code)}
                   aria-label={`${m.name}: ${plural(m.n, "incident")}`}
                   onClick={(e) => {
                     e.preventDefault();
@@ -141,7 +142,7 @@ export function WorldMap() {
                   onBlur={() => setHover(null)}
                   className="cursor-pointer outline-none"
                 >
-                  <circle cx={m.x} cy={m.y} r={m.r} fill="#FF0000" fillOpacity={hover?.code === m.code ? 1 : 0.8} />
+                  <circle cx={m.x} cy={m.y} r={m.r} fill="#E03E3E" fillOpacity={hover?.code === m.code ? 0.95 : 0.7} />
                   <circle cx={m.x} cy={m.y} r={m.r} fill="none" stroke="#FFFFFF" strokeOpacity={1} strokeWidth={hover?.code === m.code ? 1.5 : 0.75} />
                 </a>
               ))}
@@ -150,7 +151,7 @@ export function WorldMap() {
         )}
         {hovered && hovered.country && (
           <div
-            className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[calc(100%+12px)] border border-paper/30 bg-ink px-3 py-2 text-sm text-paper"
+            className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[calc(100%+12px)] rounded-md bg-ink px-2.5 py-1.5 text-sm text-paper shadow-lg"
             style={{ left: hovered.x, top: hovered.y }}
             role="tooltip"
           >
@@ -163,24 +164,24 @@ export function WorldMap() {
       <div className="lg:col-span-3">
         <p className="label text-muted">Most reported countries</p>
         {counts && top.length === 0 && <p className="mt-4 text-sm text-muted">No incidents with a known location yet.</p>}
-        <ol className="mt-4 divide-y divide-rule-dark border-y border-rule-dark">
+        <ol className="mt-3 divide-y divide-rule border-y border-rule">
           {top.map((m, i) => (
             <li key={m.code}>
-              <Link href={`/database?country=${m.code}`} className="group flex items-baseline justify-between gap-3 py-2.5 text-sm hover:text-accent">
+              <Link href={countryHref(m.code)} className="group -mx-1.5 flex items-baseline justify-between gap-3 rounded px-1.5 py-2 text-sm no-underline hover:bg-surface">
                 <span className="flex items-baseline gap-3">
                   <span className="mono text-[0.6875rem] text-muted">{i + 1}.</span>
                   {m.name}
                 </span>
-                <span className="mono text-paper/80 group-hover:text-accent">{formatNumber(m.n)}</span>
+                <span className="mono text-muted-strong">{formatNumber(m.n)}</span>
               </Link>
             </li>
           ))}
         </ol>
         {counts && (
-          <p className="mt-4 text-[0.8125rem]">
+          <p className="mt-4 text-[0.8125rem] text-muted">
             {plural(markers.length, "country", "countries")}, {plural(total, "located incident")}
             {unlocated > 0 && <>, {formatNumber(unlocated)} without a disclosed location</>}. Marker area is proportional to the number of
-            reported incidents. Click a country to filter the database.
+            reported incidents. Click a country to see its incidents.
           </p>
         )}
       </div>

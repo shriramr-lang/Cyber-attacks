@@ -18,9 +18,9 @@ export function RequestForm({ initialKind, initialRecord }: { initialKind: Reque
   const err = state.errors ?? {};
 
   return (
-    <form action={formAction} id="request" className="mt-6 space-y-5 border-2 border-ink p-4 sm:p-5">
+    <form action={formAction} id="request" className="mt-6 space-y-5 border border-rule p-4 sm:p-5">
       {state.status !== "idle" && (
-        <p role="status" className={`border-2 border-ink px-3 py-2 text-sm font-bold ${state.status === "sent" ? "bg-mark" : "text-accent"}`}>
+        <p role="status" className={`rounded-md px-3 py-2 text-sm font-medium ${state.status === "sent" ? "bg-[#EDF3EC] text-[#2F5E3F]" : "bg-[#FDEBEC] text-[#9F2F2D]"}`}>
           {state.status === "sent" ? SENT : state.status === "failed" ? FAILED : INVALID}
         </p>
       )}
@@ -122,6 +122,6 @@ function Field({ name, label, hint, error, children }: { name: string; label: st
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   return message ? (
-    <p id={`${id}-error`} className="text-sm font-bold text-accent">{message}</p>
+    <p id={`${id}-error`} className="text-sm font-medium text-accent">{message}</p>
   ) : null;
 }

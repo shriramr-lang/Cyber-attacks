@@ -56,7 +56,7 @@ function SheetNotice() {
         <p>The website picks up changes within five minutes.</p>
       </div>
       {editUrl && /^https:\/\/docs\.google\.com\//.test(editUrl) && (
-        <a href={editUrl} className="mt-6 inline-block border border-ink px-4 py-2 text-sm" rel="noreferrer">
+        <a href={editUrl} className="mt-6 inline-block border border-rule px-4 py-2 text-sm" rel="noreferrer">
           Open the sheet
         </a>
       )}

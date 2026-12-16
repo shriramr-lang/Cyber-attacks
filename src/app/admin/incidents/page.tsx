@@ -47,7 +47,7 @@ export default function Records() {
     <div>
       <PageHead title="Records">Every incident record in any state. Open one to correct it, attach a source, merge it or change its status.</PageHead>
 
-      <div className="mt-8 flex flex-wrap items-center gap-3 border-b border-ink pb-4">
+      <div className="mt-8 flex flex-wrap items-center gap-3 border-b border-rule pb-4">
         <input
           className="field w-full sm:w-96"
           type="search"

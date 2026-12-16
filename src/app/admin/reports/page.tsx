@@ -77,7 +77,7 @@ export default function Reports() {
         LLM key is configured; failed ones hit an error after repeated attempts. Retried reports are processed in the next run.
       </PageHead>
 
-      <div className="mt-8 flex flex-wrap items-center gap-3 border-b border-ink pb-4">
+      <div className="mt-8 flex flex-wrap items-center gap-3 border-b border-rule pb-4">
         <div className="seg" role="group" aria-label="Report status">
           {VIEWS.map((v) => (
             <button

@@ -3,6 +3,7 @@ import { IncidentTable } from "@/components/IncidentTable";
 import { LazyCloud, LazyMap, LazyTrends } from "@/components/home/Islands";
 import { EmptyState, NotConfigured } from "@/components/NotConfigured";
 import { SectionHeading } from "@/components/SectionHeading";
+import { Tag } from "@/components/Tag";
 import { DEMO_MODE, isConfigured, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/config";
 import { getIndex, getLatestBriefing, getRecentIncidents, getSiteStatus } from "@/lib/data";
 import { formatDate, formatDateTime, formatNumber, isoDay } from "@/lib/format";
@@ -17,9 +18,9 @@ export default async function HomePage() {
   const weekAgo = isoDay(new Date(Date.now() - 6 * 86_400_000));
 
   const stats = [
-    { label: "Incidents documented", value: status?.total_incidents },
-    { label: "Reported this month", value: status?.incidents_this_month },
-    { label: "Attacks in India", value: inIndia },
+    { label: "Incidents documented", value: status?.total_incidents, href: "/database" },
+    { label: "Reported this month", value: status?.incidents_this_month, href: "/database" },
+    { label: "Attacks in India", value: inIndia, href: "/countries/india" },
   ];
 
   return (
@@ -43,27 +44,35 @@ export default async function HomePage() {
       )}
 
       {/* Hero: headline, the numbers and the cloud, all on the first screen */}
-      <section className="container-page pt-5 sm:pt-6">
+      <section className="container-page pt-8 sm:pt-12">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <h1 className="text-4xl font-bold leading-none sm:text-5xl">Cyberattacks are happening everywhere.</h1>
-            <p className="mt-2 text-base sm:text-lg">A public record of cyberattacks happening around the world.</p>
+            <h1 className="text-[2.25rem] font-bold leading-tight sm:text-5xl sm:leading-[1.1]">Cyberattacks are happening everywhere.</h1>
+            <p className="mt-2 text-base text-muted-strong sm:text-lg">A public record of cyberattacks happening around the world.</p>
           </div>
-          <dl className="grid shrink-0 grid-cols-3 border-2 border-ink">
+          <dl className="grid shrink-0 grid-cols-3 overflow-hidden rounded-md border border-rule">
             {stats.map((s, i) => (
-              <div key={s.label} className={`flex flex-col-reverse gap-0.5 px-3 py-2 sm:px-4 ${i > 0 ? "border-l-2 border-ink" : ""}`}>
-                <dt className="label text-[0.75rem] leading-tight sm:text-[0.8125rem]">{s.label}</dt>
-                <dd className="mono text-3xl font-bold leading-none sm:text-4xl">{s.value === undefined ? "No data" : formatNumber(s.value)}</dd>
+              <div key={s.label} className={`flex flex-col-reverse gap-1 px-3 py-2.5 sm:px-4 ${i > 0 ? "border-l border-rule" : ""}`}>
+                <dt className="label text-[0.75rem] leading-tight text-muted sm:text-[0.8125rem]">{s.label}</dt>
+                <dd className="mono text-3xl font-semibold leading-none sm:text-4xl">
+                  {s.value === undefined ? (
+                    "No data"
+                  ) : (
+                    <Link href={s.href} className="no-underline hover:underline">
+                      {formatNumber(s.value)}
+                    </Link>
+                  )}
+                </dd>
               </div>
             ))}
           </dl>
         </div>
-        <div className="mt-2 flex flex-col gap-1 text-sm sm:flex-row sm:items-baseline sm:justify-between">
-          <p className="mono">
+        <div className="mt-3 flex flex-col gap-1 text-sm sm:flex-row sm:items-baseline sm:justify-between">
+          <p className="mono text-muted">
             Last updated: {status?.last_refreshed_at ? formatDateTime(status.last_refreshed_at) : "awaiting first refresh"}
           </p>
           {briefing && (
-            <Link href={`/briefing/${briefing.edition_date}`} className="font-bold">
+            <Link href={`/briefing/${briefing.edition_date}`} className="font-medium">
               Read the daily briefing for {formatDate(briefing.edition_date)}
             </Link>
           )}
@@ -76,7 +85,7 @@ export default async function HomePage() {
       </section>
 
       {/* The cyber cloud */}
-      <section className="container-page mt-4" aria-label="The cyber cloud">
+      <section className="container-page mt-6" aria-label="The cyber cloud">
         <LazyCloud />
       </section>
 
@@ -92,7 +101,7 @@ export default async function HomePage() {
             </Link>
           }
         />
-        <div className="mt-6">
+        <div className="mt-5">
           {recent.length > 0 ? (
             <IncidentTable rows={recent} caption="Recently reported cyberattacks" highlightSince={weekAgo} />
           ) : (
@@ -103,28 +112,28 @@ export default async function HomePage() {
             )
           )}
           {recent.length > 0 && (
-            <p className="mt-2 text-[0.8125rem]">
-              <span className="font-bold text-accent">New</span> means reported in the last 7 days.
+            <p className="mt-3 text-[0.8125rem] text-muted">
+              <Tag tone={{ bg: "#FDEBEC", fg: "#9F2F2D" }}>New</Tag> means reported in the last 7 days.
             </p>
           )}
         </div>
       </section>
 
       {/* 03 Global overview */}
-      <section className="dark-section mt-16 bg-ink py-12 text-paper" aria-labelledby="map-title">
+      <section className="mt-20" aria-labelledby="map-title">
         <div className="container-page">
           <SectionHeading title="Global overview" id="map-title">
             Where publicly reported incidents have hit. Reporting is uneven across countries and languages, so the map reflects coverage
             as much as attacks.
           </SectionHeading>
-          <div className="mt-10">
+          <div className="mt-8">
             <LazyMap />
           </div>
         </div>
       </section>
 
       {/* 04 Trends */}
-      <section className="container-page mt-16" aria-labelledby="trends-title">
+      <section className="container-page mt-20" aria-labelledby="trends-title">
         <SectionHeading
          
           title="Trends"

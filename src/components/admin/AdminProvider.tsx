@@ -204,7 +204,7 @@ function AdminNav() {
   const { db, email, counts } = useAdmin();
   const pathname = usePathname();
   return (
-    <div className="border-b border-ink">
+    <div className="border-b border-rule">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <p className="label text-accent">Editorial dashboard</p>
         <p className="flex items-baseline gap-4 text-[0.8125rem] text-muted-strong">

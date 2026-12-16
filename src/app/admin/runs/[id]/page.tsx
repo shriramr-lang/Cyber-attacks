@@ -76,7 +76,7 @@ export default function RunDetail() {
       </dl>
 
       <section className="mt-14">
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-ink pb-3">
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-3">
           <h2 className="label text-muted-strong">Log ({data.logs.length})</h2>
           <div className="seg" role="group" aria-label="Log level">
             {LEVELS.map((l) => (

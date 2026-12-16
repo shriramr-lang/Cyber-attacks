@@ -65,7 +65,7 @@ export function AnalyticsView() {
 
   return (
     <div>
-      <div className="sticky top-0 z-20 -mx-4 flex flex-col gap-3 border-b-2 border-ink bg-paper px-4 py-3 sm:mx-0 sm:flex-row sm:items-center sm:justify-between sm:px-0">
+      <div className="sticky top-0 z-20 -mx-4 flex flex-col gap-3 border-b border-rule bg-paper px-4 py-3 sm:mx-0 sm:flex-row sm:items-center sm:justify-between sm:px-0">
         <p className="mono text-[0.8125rem] text-muted-strong">
           {v ? (range === "all" ? (v.coverage ? `All records since ${formatDate(v.coverage)}` : "All records") : `Reported in the last ${rangeLabel}`) : "Loading…"}
         </p>
@@ -123,7 +123,7 @@ export function AnalyticsView() {
                 <ol className="border-t border-rule">
                   {v.largest.map((x, i) => (
                     <li key={x.id} className="border-b border-rule">
-                      <Link href={`/incidents/${x.slug}`} className="grid grid-cols-[2rem_1fr_auto] items-baseline gap-3 py-2.5 text-sm hover:text-accent">
+                      <Link href={`/incidents/${x.slug}`} className="grid grid-cols-[2rem_1fr_auto] items-baseline gap-3 py-2.5 text-sm">
                         <span className="mono text-[0.75rem] text-muted-strong">{i + 1}.</span>
                         <span className="truncate">
                           {x.org} <span className="text-muted-strong">({CATEGORY_LABEL[x.category]}{x.country ? `, ${countryName(x.country)}` : ""})</span>
@@ -148,7 +148,7 @@ export function AnalyticsView() {
                 <ul className="grid gap-x-10 border-t border-rule sm:grid-cols-2 lg:grid-cols-3">
                   {v.repeat.map((o) => (
                     <li key={o.org + o.latest} className="border-b border-rule">
-                      <Link href={`/database?q=${encodeURIComponent(o.org)}`} className="flex items-baseline justify-between gap-3 py-2.5 text-sm hover:text-accent">
+                      <Link href={`/database?q=${encodeURIComponent(o.org)}`} className="flex items-baseline justify-between gap-3 py-2.5 text-sm">
                         <span className="truncate">{o.org}</span>
                         <span className="mono shrink-0 text-muted-strong">
                           {o.n}× <span className="text-[0.75rem]">(latest {formatDate(o.latest)})</span>
@@ -184,7 +184,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 function Chart({ title, note, wide = false, children }: { title: string; note?: string; wide?: boolean; children: React.ReactNode }) {
   return (
     <figure className={wide ? "lg:col-span-2" : ""}>
-      <figcaption className="mb-4 border-t-4 border-ink pt-2 text-lg font-bold">{title}</figcaption>
+      <figcaption className="mb-4 border-t border-rule pt-2 text-lg font-bold">{title}</figcaption>
       {children}
       {note && <p className="mt-3 max-w-2xl text-[0.8125rem] text-muted-strong">{note}</p>}
     </figure>

@@ -14,7 +14,8 @@ export function RefreshIndicator({ status }: { status: SiteStatus | null }) {
       ? fresh ? `Data refreshed ${formatDateTime(last)}. Refreshed every 24 hours.` : `Last refresh ${formatDateTime(last)}, more than a day ago.`
       : "No refresh has completed yet.";
   return (
-    <span className={`mono text-[0.8125rem] ${fresh || running ? "text-muted-strong" : "text-accent"}`} title={title}>
+    <span className={`mono inline-flex items-center gap-1.5 text-[0.75rem] ${fresh || running ? "text-muted" : "text-accent"}`} title={title}>
+      <span className="tag-dot" style={{ background: running ? "#2383E2" : fresh ? "#4F9768" : "#E03E3E" }} aria-hidden="true" />
       <span className="sr-only">Data status: </span>
       {text}
     </span>

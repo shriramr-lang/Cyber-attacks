@@ -11,13 +11,20 @@ import { formatNumber, isoDay, plural } from "@/lib/format";
 import { RANGES } from "@/lib/index-data";
 import { CATEGORIES, CATEGORY_LABEL, INDUSTRIES, SEVERITIES, VERIFICATION, VERIFICATION_LABEL, industryName } from "@/lib/taxonomy";
 
-export const metadata: Metadata = {
-  title: "The database",
-  description: "Search and filter every publicly reported cyberattack in the Cyberattacks.fyi database. Each record links to its original sources.",
-  alternates: { canonical: "/database" },
-};
-
 type SP = Promise<Record<string, string | string[] | undefined>>;
+
+// Search results and filtered views are not indexed: they repeat the records and the
+// /countries, /attacks and /industries pages, which are written for search engines.
+export async function generateMetadata({ searchParams }: { searchParams: SP }): Promise<Metadata> {
+  const sp = await searchParams;
+  const filtered = Object.values(sp).some((v) => (Array.isArray(v) ? v.some(Boolean) : Boolean(v)));
+  return {
+    title: "The database",
+    description: "Search and filter every publicly reported cyberattack in the Cyberattacks.fyi database. Each record links to its original sources.",
+    alternates: { canonical: "/database" },
+    ...(filtered ? { robots: { index: false, follow: true } } : {}),
+  };
+}
 
 export default async function DatabasePage({ searchParams }: { searchParams: SP }) {
   const q = parseIncidentQuery(await searchParams);
@@ -40,10 +47,10 @@ export default async function DatabasePage({ searchParams }: { searchParams: SP 
   const active = activeFilters(q);
 
   return (
-    <div className="container-page pt-8">
+    <div className="container-page pt-8 sm:pt-12">
       <Header total={index.length} />
 
-      <form method="get" action="/database" className="mt-6 border-t-4 border-ink pt-4" role="search" aria-label="Search incidents">
+      <form method="get" action="/database" className="mt-6 rounded-md border border-rule bg-surface p-3 sm:p-4" role="search" aria-label="Search incidents">
         <AutoSubmit />
         <div className="grid gap-3 md:grid-cols-[1fr_auto]">
           <label className="sr-only" htmlFor="q">Search</label>
@@ -102,7 +109,7 @@ export default async function DatabasePage({ searchParams }: { searchParams: SP 
           )}
         </p>
         {active.length > 0 && (
-          <Link href="/database" className="label text-muted-strong hover:text-accent">Clear all filters</Link>
+          <Link href="/database" className="label text-muted-strong">Clear all filters</Link>
         )}
       </div>
 
@@ -118,7 +125,7 @@ export default async function DatabasePage({ searchParams }: { searchParams: SP 
         )}
       </div>
       <Pagination page={q.page} total={total} pageSize={PAGE_SIZE} basePath="/database" params={params} />
-      <p className="mt-10 max-w-2xl text-[0.8125rem] leading-relaxed text-muted-strong">
+      <p className="mt-10 max-w-2xl text-[0.8125rem] leading-relaxed text-muted">
         The database covers publicly reported incidents only. Absence from this list does not mean an organisation has not been attacked.
         Looking for software vulnerabilities and security advisories? They are kept separately in{" "}
         <Link href="/advisories" className="link">Vulnerabilities &amp; advisories</Link>.
@@ -131,9 +138,13 @@ function Header({ total }: { total?: number }) {
   return (
     <header>
       <h1 className="text-headline font-bold">The database</h1>
-      <p className="mt-3 max-w-2xl text-lg">
+      <p className="mt-3 max-w-2xl text-lg text-muted-strong">
         {total !== undefined ? `${formatNumber(total)} publicly reported cyberattacks` : "Publicly reported cyberattacks"}, each linked to the
         reporting it came from. Search by organisation, country, industry, threat actor or attack type.
+      </p>
+      <p className="mt-2 text-sm text-muted">
+        Or browse by <Link href="/countries">country</Link>, <Link href="/attacks">attack type</Link> or{" "}
+        <Link href="/industries">industry</Link>.
       </p>
     </header>
   );

@@ -11,7 +11,7 @@ export function longDate(iso: string) {
 export function BriefingView({ briefing }: { briefing: Briefing }) {
   return (
     <article>
-      <header className="border-b border-ink pb-10">
+      <header className="border-b border-rule pb-10">
         <p className="label text-accent">The daily briefing</p>
         <p className="mono mt-4 text-lg text-muted-strong">
           <time dateTime={briefing.edition_date}>{longDate(briefing.edition_date)}</time>
@@ -77,14 +77,14 @@ export function BriefingArchive({ editions, current }: { editions: { edition_dat
   if (!editions.length) return null;
   return (
     <nav aria-label="Briefing archive">
-      <p className="label border-t border-ink pt-4 text-muted-strong">Archive</p>
+      <p className="label border-t border-rule pt-4 text-muted-strong">Archive</p>
       <ol className="mt-2">
         {editions.map((e) => (
           <li key={e.edition_date} className="border-b border-rule">
             <Link
               href={`/briefing/${e.edition_date}`}
               aria-current={e.edition_date === current ? "page" : undefined}
-              className={`block py-3 text-sm hover:text-accent ${e.edition_date === current ? "text-accent" : ""}`}
+              className={`-mx-1.5 block rounded px-1.5 py-2.5 text-sm no-underline hover:bg-surface ${e.edition_date === current ? "bg-surface font-semibold" : ""}`}
             >
               <span className="mono block text-[0.75rem] text-muted-strong">{formatDate(e.edition_date)}</span>
               {e.title}

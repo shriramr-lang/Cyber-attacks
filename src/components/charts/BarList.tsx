@@ -42,15 +42,15 @@ export function BarList({
         return (
           <li key={item.key}>
             {item.href ? (
-              <Link href={item.href} className="block hover:text-accent">
+              <Link href={item.href} className="block">
                 {label}
               </Link>
             ) : (
               label
             )}
-            <span className={`mt-1 block h-[3px] ${dark ? "bg-rule-dark" : "bg-surface"}`} aria-hidden="true">
+            <span className={`mt-1 block h-1.5 overflow-hidden rounded-full ${dark ? "bg-rule-dark" : "bg-surface"}`} aria-hidden="true">
               <span
-                className={`block h-full ${highlightFirst && idx === 0 ? "bg-accent" : dark ? "bg-paper/60" : "bg-muted"}`}
+                className={`block h-full rounded-full ${highlightFirst && idx === 0 ? "bg-[#E03E3E]" : dark ? "bg-paper/60" : "bg-[#C9C7C2]"}`}
                 style={{ width: `${Math.max(1.5, (item.value / max) * 100)}%` }}
               />
             </span>

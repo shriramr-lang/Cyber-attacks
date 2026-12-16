@@ -43,8 +43,8 @@ export function TimeBars({
   const y = scaleLinear().domain([0, max]).nice(4).range([innerH, 0]);
   const ticks = y.ticks(4);
   const labelEvery = Math.max(1, Math.ceil(data.length / Math.max(2, Math.floor(innerW / 64))));
-  const ink = dark ? "#FFFFFF" : "#000000";
-  const grey = dark ? "#BBBBBB" : "#000000";
+  const ink = dark ? "#FFFFFF" : "#37352F";
+  const grey = dark ? "#BBBBBB" : "#C9C7C2";
   const h = hover !== null ? data[hover] : null;
 
   return (
@@ -80,7 +80,7 @@ export function TimeBars({
                     y={d.value === 0 ? innerH - 1 : top}
                     width={bw}
                     height={d.value === 0 ? 1 : innerH - top}
-                    fill={i === peak && d.value > 0 ? "#D40000" : hover === i ? "#0000EE" : grey}
+                    fill={i === peak && d.value > 0 ? "#E03E3E" : hover === i ? "#2383E2" : grey}
                   />
                 </g>
               );
@@ -97,7 +97,7 @@ export function TimeBars({
       )}
       {h && (
         <div
-          className={`pointer-events-none absolute top-0 z-10 -translate-x-1/2 border px-2.5 py-1.5 text-[0.8125rem] ${dark ? "border-paper/30 bg-ink text-paper" : "border-ink bg-paper"}`}
+          className={`pointer-events-none absolute top-0 z-10 -translate-x-1/2 border px-2.5 py-1.5 text-[0.8125rem] ${dark ? "border-paper/30 bg-ink text-paper" : "rounded-md border-rule bg-paper shadow-[0_4px_12px_rgba(15,15,15,0.1)]"}`}
           style={{ left: Math.min(Math.max(margin.left + (x(hover!) ?? 0) + x.bandwidth() / 2, 70), width - 70) }}
         >
           <span className="mono block text-[0.6875rem] opacity-70">{formatDate(h.bucket.start)}</span>

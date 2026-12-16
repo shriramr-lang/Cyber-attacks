@@ -5,6 +5,8 @@ import { RefreshIndicator } from "./RefreshIndicator";
 
 const NAV = [
   { href: "/database", label: "Database" },
+  { href: "/countries", label: "Countries" },
+  { href: "/attacks", label: "Attack types" },
   { href: "/analytics", label: "Analytics" },
   { href: "/briefing", label: "Briefing" },
   { href: "/about", label: "About" },
@@ -12,19 +14,29 @@ const NAV = [
 
 export function SiteHeader({ status }: { status: SiteStatus | null }) {
   return (
-    <header className="border-b-2 border-ink">
-      <a href="#main" className="sr-only-focusable absolute left-2 top-2 z-50 bg-mark px-2 py-1 text-ink">
+    <header className="border-b border-rule bg-paper/95">
+      <a href="#main" className="sr-only-focusable absolute left-2 top-2 z-50 rounded bg-mark px-2 py-1 text-ink">
         Skip to content
       </a>
-      <div className="container-page flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-3">
-        <Link href="/" className="text-lg font-bold text-ink no-underline hover:text-accent" aria-label={`${SITE_NAME} home`}>
+      <div className="container-page flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-2">
+        <Link
+          href="/"
+          className="-ml-1.5 flex items-center gap-2 rounded px-1.5 py-1 text-[0.9375rem] font-semibold no-underline hover:bg-hover"
+          aria-label={`${SITE_NAME} home`}
+        >
+          <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+            <rect width="20" height="20" rx="4" fill="#37352f" />
+            <rect x="11" y="11" width="5" height="5" rx="1" fill="#e03e3e" />
+          </svg>
           {SITE_NAME}
         </Link>
-        <nav aria-label="Main" className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
-          <ul className="flex flex-wrap items-baseline gap-x-4 text-[0.9375rem]">
+        <nav aria-label="Main" className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <ul className="-mx-1.5 flex flex-wrap items-center text-[0.875rem] text-muted-strong">
             {NAV.map((n) => (
               <li key={n.href}>
-                <Link href={n.href}>{n.label}</Link>
+                <Link href={n.href} className="block rounded px-2 py-1 no-underline hover:bg-hover hover:text-ink">
+                  {n.label}
+                </Link>
               </li>
             ))}
           </ul>

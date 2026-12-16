@@ -65,7 +65,7 @@ export default function Sources() {
       <LoadError error={error} />
 
       {data && (
-        <ul className="mt-8 border-t border-ink">
+        <ul className="mt-8 border-t border-rule">
           {data.map((s) => (
             <li key={s.id} className={`grid gap-4 border-b border-rule py-5 lg:grid-cols-[1fr_15rem_19rem] ${s.enabled ? "" : "text-muted-strong"}`}>
               <div className="min-w-0">
@@ -216,7 +216,7 @@ function AddSource({ onAdded }: { onAdded: () => void }) {
 
   return (
     <form
-      className="mt-8 grid gap-4 border border-ink p-5 sm:grid-cols-2"
+      className="mt-8 grid gap-4 border border-rule p-5 sm:grid-cols-2"
       onSubmit={(e) => {
         e.preventDefault();
         action.run("add", async () => {

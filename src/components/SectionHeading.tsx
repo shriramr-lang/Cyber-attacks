@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-/** Section header: a thick rule, the title and an optional aside. */
+/** Section header: the title, an optional note and an optional aside. */
 export function SectionHeading({
   title,
   children,
@@ -15,12 +15,12 @@ export function SectionHeading({
   as?: "h1" | "h2";
 }) {
   return (
-    <div className="flex flex-col gap-3 border-t-4 border-current pt-3 md:flex-row md:items-end md:justify-between">
+    <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
       <div className="max-w-3xl">
-        <Tag id={id} className="text-2xl font-bold sm:text-3xl">
+        <Tag id={id} className="text-2xl font-bold">
           {title}
         </Tag>
-        {children && <div className="mt-2 max-w-2xl text-[0.9375rem]">{children}</div>}
+        {children && <div className="mt-1.5 max-w-2xl text-[0.9375rem] text-muted-strong">{children}</div>}
       </div>
       {aside && <div className="shrink-0">{aside}</div>}
     </div>

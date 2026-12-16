@@ -106,7 +106,7 @@ export default function AdminOverview() {
           </section>
 
           <section className="mt-14">
-            <h2 className="label border-b border-ink pb-3 text-muted-strong">Latest refresh</h2>
+            <h2 className="label border-b border-rule pb-3 text-muted-strong">Latest refresh</h2>
             {running && (
               <div className="mt-4 flex flex-wrap items-baseline gap-x-6 gap-y-2 text-sm">
                 <Status value="running" label={`Running · ${running.stage}`} />
@@ -138,7 +138,7 @@ export default function AdminOverview() {
           </section>
 
           <section className="mt-14">
-            <h2 className="label border-b border-ink pb-3 text-muted-strong">Ingestion history</h2>
+            <h2 className="label border-b border-rule pb-3 text-muted-strong">Ingestion history</h2>
             {data.runs.length === 0 ? (
               <p className="mt-4 text-sm text-muted-strong">No runs yet.</p>
             ) : (
@@ -190,7 +190,7 @@ export default function AdminOverview() {
 
           <section className="mt-14 grid gap-12 lg:grid-cols-2">
             <div>
-              <h2 className="label border-b border-ink pb-3 text-muted-strong">Failing sources</h2>
+              <h2 className="label border-b border-rule pb-3 text-muted-strong">Failing sources</h2>
               {data.failing.length === 0 ? (
                 <p className="mt-4 text-sm text-muted-strong">Every source fetched successfully on its last attempt.</p>
               ) : (
@@ -213,7 +213,7 @@ export default function AdminOverview() {
               )}
             </div>
             <div>
-              <h2 className="label border-b border-ink pb-3 text-muted-strong">Recent warnings and errors</h2>
+              <h2 className="label border-b border-rule pb-3 text-muted-strong">Recent warnings and errors</h2>
               {data.logs.length === 0 ? (
                 <p className="mt-4 text-sm text-muted-strong">Nothing to report.</p>
               ) : (
