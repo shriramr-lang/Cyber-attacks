@@ -50,12 +50,17 @@ export function SiteFooter() {
         </nav>
       </div>
       <div className="border-t-2 border-ink">
-        <p className="container-page flex items-baseline gap-2 py-4 text-sm">
-          {CREDIT}
-          <a href={PLUM_URL} className="relative top-[3px] shrink-0">
-            <Image src="/plum-logo.png" alt="Plum" width={70} height={22} className="h-[22px] w-auto" />
-          </a>
-        </p>
+        <div className="container-page flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 py-4 text-sm">
+          <p className="flex items-baseline gap-2">
+            {CREDIT}
+            <a href={PLUM_URL} className="relative top-[3px] shrink-0">
+              <Image src="/plum-logo.png" alt="Plum" width={70} height={22} className="h-[22px] w-auto" />
+            </a>
+          </p>
+          <Link href="/about" className="font-bold">
+            Learn why we did this
+          </Link>
+        </div>
       </div>
     </footer>
   );

@@ -25,7 +25,6 @@ export function CyberCloud() {
   const [status, setStatus] = useState<Status>("loading");
   const [configured, setConfigured] = useState(true);
   const [range, setRange] = useState<RangeKey>("all");
-  const [country, setCountry] = useState("");
   const [industry, setIndustry] = useState("");
   const [groupBy, setGroupBy] = useState<GroupBy>("category");
 
@@ -46,27 +45,31 @@ export function CyberCloud() {
 
   const filtered = useMemo(() => {
     let list = filterByRange(entries, range);
-    if (country) list = list.filter((e) => e.country === country);
-    if (industry) list = list.filter((e) => e.industry === industry);
+    if (groupBy === "category" && industry) list = list.filter((e) => e.industry === industry);
     return list;
-  }, [entries, range, country, industry]);
+  }, [entries, range, industry, groupBy]);
 
-  const countryOptions = useMemo(() => optionCounts(entries, (e) => e.country, (c) => countryName(c) ?? c), [entries]);
   const industryOptions = useMemo(
     () => optionCounts(entries, (e) => e.industry, (s) => industryName(s) ?? s, INDUSTRIES.map((i) => i.slug)),
     [entries],
   );
-  const active = range !== "all" || country !== "" || industry !== "";
+  const active = range !== "all" || (groupBy === "category" && industry !== "");
   const reset = () => {
     setRange("all");
-    setCountry("");
     setIndustry("");
   };
 
   return (
     <div>
-      <div className="flex flex-col gap-3 py-5 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-3 pb-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-2">
+          <div className="seg" role="group" aria-label="Group the circles by">
+            {GROUPS.map((g) => (
+              <button key={g.key} type="button" aria-pressed={groupBy === g.key} onClick={() => setGroupBy(g.key)}>
+                {g.label}
+              </button>
+            ))}
+          </div>
           <div className="seg" role="group" aria-label="Date reported">
             {RANGES.map((r) => (
               <button key={r.key} type="button" aria-pressed={range === r.key} onClick={() => setRange(r.key)}>
@@ -74,36 +77,34 @@ export function CyberCloud() {
               </button>
             ))}
           </div>
-          <label className="sr-only" htmlFor="cloud-country">Country</label>
-          <select id="cloud-country" className="field max-w-[12rem]" value={country} data-active={country !== ""}
-            onChange={(e) => setCountry(e.target.value)}>
-            <option value="">All countries</option>
-            {countryOptions.map((o) => (
-              <option key={o.value} value={o.value}>{o.label} ({o.count})</option>
-            ))}
-          </select>
-          <label className="sr-only" htmlFor="cloud-industry">Industry</label>
-          <select id="cloud-industry" className="field max-w-[13rem]" value={industry} data-active={industry !== ""}
-            onChange={(e) => setIndustry(e.target.value)}>
-            <option value="">All industries</option>
-            {industryOptions.map((o) => (
-              <option key={o.value} value={o.value}>{o.label} ({o.count})</option>
-            ))}
-          </select>
+          {groupBy === "category" && (
+            <>
+              <label className="sr-only" htmlFor="cloud-industry">Industry</label>
+              <select id="cloud-industry" className="field max-w-[13rem]" value={industry} data-active={industry !== ""}
+                onChange={(e) => setIndustry(e.target.value)}>
+                <option value="">All industries</option>
+                {industryOptions.map((o) => (
+                  <option key={o.value} value={o.value}>{o.label} ({o.count})</option>
+                ))}
+              </select>
+            </>
+          )}
           {active && (
             <button type="button" className="btn btn-quiet" onClick={reset}>
               Reset
             </button>
           )}
         </div>
-        <div className="flex items-center gap-3">
-          <label htmlFor="cloud-group" className="label text-muted-strong">Group by</label>
-          <select id="cloud-group" className="field" value={groupBy} onChange={(e) => setGroupBy(e.target.value as GroupBy)}>
-            <option value="category">Attack category</option>
-            <option value="region">Geography</option>
-            <option value="industry">Industry</option>
-          </select>
-        </div>
+        {status === "ready" && entries.length > 0 && (
+          <p className="mono text-[0.8125rem] text-muted-strong">
+            Showing {formatNumber(filtered.length)} of {formatNumber(entries.length)} incidents
+          </p>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-2 border-t-2 border-ink py-2 text-[0.8125rem] md:flex-row md:items-center md:justify-between">
+        <Legend />
+        <p className="font-bold">Hover a circle to see what happened. Click to open the record.</p>
       </div>
 
       {status === "loading" && <Frame>Loading the cloud…</Frame>}
@@ -121,18 +122,14 @@ export function CyberCloud() {
         </Frame>
       )}
       {status === "ready" && filtered.length > 0 && <CloudCanvas entries={filtered} groupBy={groupBy} />}
-
-      {status === "ready" && entries.length > 0 && (
-        <div className="mt-4 flex flex-col gap-3 text-[0.8125rem] text-muted-strong md:flex-row md:items-center md:justify-between">
-          <p className="mono">
-            Showing {formatNumber(filtered.length)} of {formatNumber(entries.length)} incidents
-          </p>
-          <Legend />
-        </div>
-      )}
     </div>
   );
 }
+
+const GROUPS: { key: GroupBy; label: string }[] = [
+  { key: "category", label: "Type of attack" },
+  { key: "industry", label: "Industry" },
+];
 
 function Frame({ children }: { children: React.ReactNode }) {
   return (
@@ -145,21 +142,18 @@ function Frame({ children }: { children: React.ReactNode }) {
 function Legend() {
   const item = (swatch: React.ReactNode, text: string) => (
     <li className="flex items-center gap-2">
-      <svg width="10" height="10" aria-hidden="true">{swatch}</svg>
+      <svg width="12" height="12" aria-hidden="true">{swatch}</svg>
       {text}
     </li>
   );
   return (
-    <ul className="flex flex-wrap gap-x-5 gap-y-1">
-      {item(<circle cx="5" cy="5" r="4" fill={CONFIRMED} />, "Confirmed")}
-      {item(<circle cx="5" cy="5" r="4" fill={REPORTED} />, "Reported")}
-      {item(<circle cx="5" cy="5" r="3.5" fill="none" stroke={CONFIRMED} />, "Alleged")}
-      {item(<circle cx="5" cy="5" r="4" fill={ACCENT} />, "Critical severity")}
-      <li className="flex items-center gap-2">
-        <svg width="18" height="10" aria-hidden="true"><line x1="1" y1="5" x2="17" y2="5" stroke={INK} strokeOpacity="0.35" /></svg>
-        Same organisation or threat actor
-      </li>
-      <li>Node size: severity</li>
+    <ul className="flex flex-wrap gap-x-5 gap-y-1" aria-label="Legend">
+      <li className="font-bold">Each circle is one attack.</li>
+      {item(<circle cx="6" cy="6" r="5" fill={CONFIRMED} />, "Confirmed")}
+      {item(<circle cx="6" cy="6" r="5" fill={REPORTED} />, "Reported")}
+      {item(<circle cx="6" cy="6" r="4.5" fill="none" stroke={CONFIRMED} />, "Alleged")}
+      {item(<circle cx="6" cy="6" r="5" fill={ACCENT} />, "Critical severity")}
+      <li>Bigger circle: more severe</li>
     </ul>
   );
 }
@@ -191,6 +185,7 @@ function CloudCanvas({ entries, groupBy }: { entries: IndexEntry[]; groupBy: Gro
   const baseRef = useRef<HTMLCanvasElement | null>(null);
   const treeRef = useRef<Quadtree<CloudNode> | null>(null);
   const [width, setWidth] = useState(0);
+  const [fit, setFit] = useState<number | undefined>(undefined);
   const [hover, setHover] = useState<number | null>(null);
   const [pinned, setPinned] = useState(false); // touch: tooltip stays open with a link
   const [entered, setEntered] = useState(false);
@@ -207,23 +202,16 @@ function CloudCanvas({ entries, groupBy }: { entries: IndexEntry[]; groupBy: Gro
       frame = requestAnimationFrame(() => setWidth(Math.round(items[0].contentRect.width)));
     });
     ro.observe(el);
+    // Room left below the cloud's top edge on first view, so the whole cloud fits without scrolling.
+    const top = el.getBoundingClientRect().top + window.scrollY;
+    setFit(Math.round(window.innerHeight - top - 16));
     return () => {
       cancelAnimationFrame(frame);
       ro.disconnect();
     };
   }, []);
 
-  const layout = useMemo<CloudLayout | null>(() => (width ? computeLayout(entries, groupBy, width) : null), [entries, groupBy, width]);
-
-  // Neighbours: incidents linked by actor/organisation, for hover highlighting.
-  const neighbours = useMemo(() => {
-    const map = new Map<number, number[]>();
-    layout?.links.forEach(([a, b]) => {
-      (map.get(a) ?? map.set(a, []).get(a)!).push(b);
-      (map.get(b) ?? map.set(b, []).get(b)!).push(a);
-    });
-    return map;
-  }, [layout]);
+  const layout = useMemo<CloudLayout | null>(() => (width ? computeLayout(entries, groupBy, width, fit) : null), [entries, groupBy, width, fit]);
 
   // Keyboard order: most recently reported first.
   const order = useMemo(
@@ -231,7 +219,7 @@ function CloudCanvas({ entries, groupBy }: { entries: IndexEntry[]; groupBy: Gro
     [layout],
   );
 
-  // Draw the static base layer (links, nodes, labels) with an entrance animation.
+  // Draw the static base layer (nodes, labels) with an entrance animation.
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!layout || !canvas) return;
@@ -266,7 +254,7 @@ function CloudCanvas({ entries, groupBy }: { entries: IndexEntry[]; groupBy: Gro
     return () => cancelAnimationFrame(raf);
   }, [layout, reducedMotion]);
 
-  // Overlay: hovered node, its linked incidents and connecting lines in orange.
+  // Overlay: a ring around the hovered node.
   useEffect(() => {
     const canvas = canvasRef.current;
     const base = baseRef.current;
@@ -279,27 +267,13 @@ function CloudCanvas({ entries, groupBy }: { entries: IndexEntry[]; groupBy: Gro
     if (hover === null) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const n = layout.nodes[hover];
-    const linked = neighbours.get(hover) ?? [];
-    ctx.strokeStyle = ACCENT;
-    ctx.lineWidth = 1;
-    ctx.globalAlpha = 0.9;
-    for (const j of linked) {
-      const m = layout.nodes[j];
-      ctx.beginPath();
-      ctx.moveTo(n.x, n.y);
-      ctx.lineTo(m.x, m.y);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(m.x, m.y, m.r + 2, 0, Math.PI * 2);
-      ctx.stroke();
-    }
     ctx.globalAlpha = 1;
     ctx.beginPath();
     ctx.arc(n.x, n.y, n.r + 3, 0, Math.PI * 2);
     ctx.strokeStyle = INK;
     ctx.lineWidth = 1.5;
     ctx.stroke();
-  }, [hover, layout, neighbours, entered]);
+  }, [hover, layout, entered]);
 
   const pick = useCallback(
     (clientX: number, clientY: number): number | null => {
@@ -328,7 +302,7 @@ function CloudCanvas({ entries, groupBy }: { entries: IndexEntry[]; groupBy: Gro
         style={{ height: layout.height }}
         tabIndex={0}
         role="img"
-        aria-label={`The Cyber Cloud: ${layout.nodes.length} incidents grouped by ${groupBy === "region" ? "geography" : groupBy}. Use the arrow keys to move between incidents and Enter to open one.`}
+        aria-label={`The Cyber Cloud: ${layout.nodes.length} incidents grouped by ${groupBy === "industry" ? "industry" : "type of attack"}. Use the arrow keys to move between incidents and Enter to open one.`}
         onPointerDown={(e) => {
           lastPointer.current = e.pointerType;
         }}
@@ -418,7 +392,7 @@ function Tooltip({ node, layout, pinned }: { node: CloudNode; layout: CloudLayou
   );
 }
 
-/** Draws links, nodes and group labels. `t` (0..1) drives the entrance animation. */
+/** Draws nodes and group labels. `t` (0..1) drives the entrance animation. */
 function drawBase(ctx: CanvasRenderingContext2D, layout: CloudLayout, dpr: number, t: number) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
@@ -437,20 +411,6 @@ function drawBase(ctx: CanvasRenderingContext2D, layout: CloudLayout, dpr: numbe
     const g = groupCentres[n.group];
     return { x: g.x + (n.x - g.x) * p, y: g.y + (n.y - g.y) * p };
   };
-
-  // Links (faint, drawn once nodes have settled).
-  if (t > 0.6 && layout.links.length) {
-    ctx.globalAlpha = Math.min(1, (t - 0.6) / 0.4) * 0.1;
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 0.6;
-    ctx.beginPath();
-    for (const [a, b] of layout.links) {
-      ctx.moveTo(layout.nodes[a].x, layout.nodes[a].y);
-      ctx.lineTo(layout.nodes[b].x, layout.nodes[b].y);
-    }
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-  }
 
   // Nodes, batched by style for speed.
   const batches: Record<"confirmed" | "reported" | "alleged" | "critical" | "criticalRing", number[]> = {

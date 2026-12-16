@@ -4,21 +4,22 @@ import { LazyCloud, LazyMap, LazyTrends } from "@/components/home/Islands";
 import { EmptyState, NotConfigured } from "@/components/NotConfigured";
 import { SectionHeading } from "@/components/SectionHeading";
 import { DEMO_MODE, isConfigured, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/config";
-import { getLatestBriefing, getRecentIncidents, getSiteStatus } from "@/lib/data";
+import { getIndex, getLatestBriefing, getRecentIncidents, getSiteStatus } from "@/lib/data";
 import { formatDate, formatDateTime, formatNumber, isoDay } from "@/lib/format";
 
 export const revalidate = 300;
 
 export default async function HomePage() {
-  const [status, recent, briefing] = isConfigured
-    ? await Promise.all([getSiteStatus(), getRecentIncidents(10), getLatestBriefing()])
-    : [null, [], null];
+  const [status, recent, briefing, index] = isConfigured
+    ? await Promise.all([getSiteStatus(), getRecentIncidents(10), getLatestBriefing(), getIndex()])
+    : [null, [], null, null];
+  const inIndia = index ? index.filter((e) => e.country === "IN").length : undefined;
   const weekAgo = isoDay(new Date(Date.now() - 6 * 86_400_000));
 
   const stats = [
     { label: "Incidents documented", value: status?.total_incidents },
     { label: "Reported this month", value: status?.incidents_this_month },
-    { label: "Countries affected", value: status?.countries_affected },
+    { label: "Attacks in India", value: inIndia },
   ];
 
   return (
@@ -41,20 +42,23 @@ export default async function HomePage() {
         />
       )}
 
-      {/* Hero */}
-      <section className="container-page pb-12 pt-8 sm:pt-12">
-        <h1 className="text-display font-bold">Cyberattacks are happening everywhere.</h1>
-        <p className="mt-4 max-w-xl text-lg sm:text-xl">A public record of cyberattacks happening around the world.</p>
-
-        <dl className="mt-8 grid grid-cols-1 border-2 border-ink sm:grid-cols-3">
-          {stats.map((s, i) => (
-            <div key={s.label} className={`flex flex-col-reverse gap-1 p-4 ${i > 0 ? "border-t-2 border-ink sm:border-l-2 sm:border-t-0" : ""}`}>
-              <dt className="label">{s.label}</dt>
-              <dd className="mono text-stat font-bold">{s.value === undefined ? "No data" : formatNumber(s.value)}</dd>
-            </div>
-          ))}
-        </dl>
-        <div className="mt-3 flex flex-col gap-1 text-sm sm:flex-row sm:items-baseline sm:justify-between">
+      {/* Hero: headline, the numbers and the cloud, all on the first screen */}
+      <section className="container-page pt-5 sm:pt-6">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <h1 className="text-4xl font-bold leading-none sm:text-5xl">Cyberattacks are happening everywhere.</h1>
+            <p className="mt-2 text-base sm:text-lg">A public record of cyberattacks happening around the world.</p>
+          </div>
+          <dl className="grid shrink-0 grid-cols-3 border-2 border-ink">
+            {stats.map((s, i) => (
+              <div key={s.label} className={`flex flex-col-reverse gap-0.5 px-3 py-2 sm:px-4 ${i > 0 ? "border-l-2 border-ink" : ""}`}>
+                <dt className="label text-[0.75rem] leading-tight sm:text-[0.8125rem]">{s.label}</dt>
+                <dd className="mono text-3xl font-bold leading-none sm:text-4xl">{s.value === undefined ? "No data" : formatNumber(s.value)}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        <div className="mt-2 flex flex-col gap-1 text-sm sm:flex-row sm:items-baseline sm:justify-between">
           <p className="mono">
             Last updated: {status?.last_refreshed_at ? formatDateTime(status.last_refreshed_at) : "awaiting first refresh"}
           </p>
@@ -71,11 +75,8 @@ export default async function HomePage() {
         )}
       </section>
 
-      {/* 01 The cyber cloud */}
-      <section className="container-page" aria-labelledby="cloud-title">
-        <SectionHeading title="The cyber cloud" id="cloud-title">
-          Every circle is one publicly reported cyberattack in the database. Hover to see what happened, and click to open the record.
-        </SectionHeading>
+      {/* The cyber cloud */}
+      <section className="container-page mt-4" aria-label="The cyber cloud">
         <LazyCloud />
       </section>
 

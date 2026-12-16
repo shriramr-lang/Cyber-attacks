@@ -37,3 +37,9 @@ export const isConfigured = DEMO_MODE || hasSheet || hasSupabase;
 export const REVALIDATE_SECONDS = 300;
 export const PUBLIC_DATA_TAG = "public-data";
 export const PAGE_SIZE = 50;
+
+/** Plum's cyber insurance page. Every call to action on /about (and the incident pages' cover note) goes here. */
+export const PLUM_CYBER_URL = "https://www.plumhq.com/buy-cyber-insurance";
+export function plumCyberUrl(placement: string) {
+  return `${PLUM_CYBER_URL}?utm_source=cyberattacks.fyi&utm_medium=referral&utm_campaign=${encodeURIComponent(placement)}`;
+}

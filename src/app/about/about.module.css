@@ -1,0 +1,444 @@
+/* The about page is Plum's: cream paper, plum ink, soft gradients and a serif display face.
+   Scoped to this page so the rest of the site keeps its plain style. */
+
+.page {
+  --cream: #fff8f1;
+  --plum: #5a0f2e;
+  --plum-soft: #7d3a55;
+  --coral: #f9405a;
+  --peach: #ff9a62;
+  --pink: #ff7eb6;
+  --lemon: #f8f68a;
+  --grey: #8a817c;
+  background: var(--cream);
+  color: var(--plum);
+  font-family: var(--font-plum-sans), system-ui, sans-serif;
+  padding-block: 3rem 5rem;
+  margin-bottom: -5rem; /* runs into the footer's top margin */
+  overflow: hidden;
+}
+
+.page a:not(.cta) {
+  color: var(--plum);
+  text-decoration-color: color-mix(in srgb, var(--plum) 40%, transparent);
+}
+.page a:not(.cta):hover {
+  color: var(--coral);
+}
+
+.wrap {
+  width: 100%;
+  max-width: 76rem;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+.wrap + .wrap {
+  margin-top: 6rem;
+}
+
+/* ---- Type ------------------------------------------------------------- */
+.eyebrow {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--plum-soft);
+}
+.display {
+  margin-top: 1rem;
+  font-family: var(--font-plum-serif), Georgia, serif;
+  font-variation-settings: "SOFT" 100;
+  font-weight: 500;
+  font-size: clamp(2.75rem, 1.6rem + 4.6vw, 5.25rem);
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+  color: var(--plum);
+}
+.displayAccent {
+  color: var(--coral);
+}
+.h2 {
+  font-family: var(--font-plum-serif), Georgia, serif;
+  font-variation-settings: "SOFT" 100;
+  font-weight: 500;
+  font-size: clamp(2rem, 1.4rem + 2.4vw, 3.25rem);
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+}
+.h3 {
+  font-family: var(--font-plum-serif), Georgia, serif;
+  font-variation-settings: "SOFT" 100;
+  font-weight: 500;
+  font-size: 1.75rem;
+}
+.lead {
+  margin-top: 1.5rem;
+  max-width: 32rem;
+  font-size: 1.25rem;
+  line-height: 1.5;
+}
+.body {
+  margin-top: 1.25rem;
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  color: var(--plum-soft);
+}
+.bodyStrong {
+  margin-top: 1.25rem;
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+.mark {
+  background: var(--lemon);
+  color: var(--plum);
+  padding: 0.05em 0.35em;
+  border-radius: 0.4em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+/* ---- Buttons ---------------------------------------------------------- */
+.cta,
+.cta:visited {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1.4rem 0.85rem 1.6rem;
+  border-radius: 999px;
+  background: var(--plum);
+  color: var(--cream);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  text-decoration: none;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset, 0 10px 24px -12px rgba(90, 15, 46, 0.6);
+  transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
+}
+.cta:hover {
+  color: var(--cream);
+  background: #6f1739;
+  transform: translateY(-1px);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset, 0 14px 28px -12px rgba(90, 15, 46, 0.7);
+}
+.ctaLight,
+.ctaLight:visited {
+  background: var(--cream);
+  color: var(--plum);
+  border: 1.5px solid color-mix(in srgb, var(--plum) 35%, transparent);
+}
+.ctaLight:hover {
+  background: #fff;
+  color: var(--plum);
+}
+.quiet {
+  font-weight: 500;
+}
+
+/* ---- Hero ------------------------------------------------------------- */
+.hero {
+  display: grid;
+  gap: 3rem;
+  align-items: center;
+}
+@media (min-width: 1024px) {
+  .hero {
+    grid-template-columns: 1.15fr 1fr;
+    gap: 4rem;
+  }
+}
+
+.arch,
+.arch:visited {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 4.4;
+  max-width: 30rem;
+  width: 100%;
+  justify-self: center;
+  text-decoration: none;
+  color: #fff;
+}
+.archGlow {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px 999px 2.5rem 2.5rem;
+  background:
+    radial-gradient(120% 80% at 50% 0%, var(--peach) 0%, transparent 70%),
+    radial-gradient(90% 70% at 15% 55%, var(--pink) 0%, transparent 70%),
+    radial-gradient(90% 70% at 90% 60%, #ff6a6a 0%, transparent 70%),
+    linear-gradient(180deg, #ff9f7a 0%, #ff86a6 70%, #ffd9cf 100%);
+  filter: saturate(1.05);
+  box-shadow: 0 40px 80px -40px rgba(249, 64, 90, 0.55);
+}
+.archGlow::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 35%;
+  border-radius: 0 0 2.5rem 2.5rem;
+  background: linear-gradient(180deg, transparent, rgba(255, 248, 241, 0.55));
+}
+.archBody {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 3rem 2rem 2.5rem;
+}
+.archNumber {
+  font-family: var(--font-plum-serif), Georgia, serif;
+  font-variation-settings: "SOFT" 100;
+  font-weight: 500;
+  font-size: clamp(4.5rem, 3rem + 6vw, 7.5rem);
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+  font-variant-numeric: lining-nums;
+}
+.archLabel {
+  margin-top: 0.75rem;
+  font-family: var(--font-plum-serif), Georgia, serif;
+  font-size: 1.5rem;
+  line-height: 1.15;
+}
+.archRow {
+  margin-top: 2rem;
+  display: flex;
+  gap: 2.5rem;
+}
+.archSmallNumber {
+  font-family: var(--font-plum-serif), Georgia, serif;
+  font-weight: 500;
+  font-size: 2.25rem;
+  line-height: 1;
+  color: var(--plum);
+}
+.archSmallLabel {
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+  color: var(--plum);
+}
+.archFoot {
+  margin-top: 2rem;
+  font-size: 0.875rem;
+  color: var(--plum-soft);
+}
+
+/* ---- Why -------------------------------------------------------------- */
+.why {
+  display: grid;
+  gap: 2rem;
+  border-top: 1px solid color-mix(in srgb, var(--plum) 18%, transparent);
+  padding-top: 3rem;
+}
+@media (min-width: 1024px) {
+  .why {
+    grid-template-columns: 1fr 1fr;
+    gap: 4rem;
+  }
+}
+.whyText p {
+  font-size: 1.125rem;
+  line-height: 1.7;
+  color: var(--plum-soft);
+}
+.whyText p + p {
+  margin-top: 1.25rem;
+}
+
+/* ---- Funding ---------------------------------------------------------- */
+.funding {
+  position: relative;
+  display: grid;
+  gap: 3rem;
+  align-items: center;
+  padding: 3rem 1.75rem;
+  border-radius: 2.5rem;
+  background:
+    radial-gradient(70% 90% at 85% 50%, rgba(214, 120, 220, 0.45) 0%, transparent 70%),
+    radial-gradient(60% 80% at 100% 0%, rgba(255, 126, 182, 0.35) 0%, transparent 70%),
+    #fdf0f2;
+}
+@media (min-width: 1024px) {
+  .funding {
+    grid-template-columns: 1fr 1fr;
+    padding: 4.5rem 4rem;
+  }
+}
+.browser {
+  justify-self: center;
+  width: 100%;
+  max-width: 28rem;
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow: 0 30px 60px -30px rgba(90, 15, 46, 0.45), 0 0 0 1px rgba(90, 15, 46, 0.06);
+  transform: rotate(-2deg);
+}
+.browserBar {
+  display: flex;
+  gap: 0.4rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #f0e6e6;
+}
+.browserBar span {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 999px;
+  background: #e9dcdc;
+}
+.browserBar span:first-child {
+  background: #ff6b5e;
+}
+.browserBody {
+  padding: 1.5rem 1.5rem 2rem;
+}
+.browserTag {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: #ffd6e4;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.browserHeadline {
+  margin-top: 0.75rem;
+  font-family: var(--font-plum-serif), Georgia, serif;
+  font-weight: 500;
+  font-size: 2rem;
+  line-height: 1.15;
+  color: #2b1a20;
+}
+.browserAmount {
+  background: #ffc2d6;
+  border-radius: 0.35em;
+  padding: 0 0.2em;
+  white-space: nowrap;
+}
+.browserLines {
+  margin-top: 1.25rem;
+  display: grid;
+  gap: 0.5rem;
+}
+.browserLines span {
+  height: 0.55rem;
+  border-radius: 999px;
+  background: #f1e8e8;
+}
+.browserLines span:nth-child(2) {
+  width: 85%;
+}
+.browserLines span:nth-child(3) {
+  width: 60%;
+}
+
+/* ---- Cover ------------------------------------------------------------ */
+.cover {
+  margin-top: 2.5rem;
+  display: grid;
+  gap: 1rem;
+}
+@media (min-width: 768px) {
+  .cover {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (min-width: 1100px) {
+  .cover {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+.cover li {
+  padding: 1.75rem 1.5rem;
+  border-radius: 1.5rem;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(90, 15, 46, 0.07);
+}
+.cover h3 {
+  font-family: var(--font-plum-serif), Georgia, serif;
+  font-weight: 500;
+  font-size: 1.375rem;
+  line-height: 1.2;
+}
+.cover p {
+  margin-top: 0.75rem;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--plum-soft);
+}
+
+/* ---- Claims ----------------------------------------------------------- */
+.claims,
+.claims:visited {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 2.5rem;
+  text-decoration: none;
+  color: #fff;
+}
+.claimsGlow {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(60% 120% at 0% 0%, #ff8fd0 0%, transparent 70%),
+    radial-gradient(60% 120% at 100% 100%, #ff6a4d 0%, transparent 70%),
+    linear-gradient(120deg, #ff7eb6, #ff6a6a);
+}
+.claimsBody {
+  position: relative;
+  padding: 4rem 1.75rem;
+  text-align: center;
+}
+@media (min-width: 1024px) {
+  .claimsBody {
+    padding: 5.5rem 4rem;
+  }
+}
+.claimsTop {
+  font-family: var(--font-plum-serif), Georgia, serif;
+  font-weight: 500;
+  font-size: clamp(1.75rem, 1.2rem + 2vw, 2.75rem);
+  line-height: 1.1;
+}
+.claimsPlum {
+  font-family: var(--font-plum-sans), system-ui, sans-serif;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+}
+.claimsBottom {
+  margin-top: 0.75rem;
+  font-family: var(--font-plum-serif), Georgia, serif;
+  font-weight: 500;
+  font-size: clamp(2.5rem, 1.6rem + 3.6vw, 4.5rem);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--plum);
+}
+
+/* ---- About the record ------------------------------------------------- */
+.record {
+  border-top: 1px solid color-mix(in srgb, var(--plum) 18%, transparent);
+  padding-top: 3rem;
+}
+.recordGrid {
+  margin-top: 1.5rem;
+  display: grid;
+  gap: 2rem;
+}
+@media (min-width: 900px) {
+  .recordGrid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+.recordGrid h3 {
+  font-weight: 600;
+}
+.recordGrid p {
+  margin-top: 0.5rem;
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: var(--plum-soft);
+}

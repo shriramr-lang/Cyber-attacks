@@ -38,13 +38,12 @@ export interface CloudLayout {
   height: number;
   nodes: CloudNode[];
   groups: CloudGroup[];
-  /** Pairs of node indices: incidents linked by the same threat actor or the same organisation. */
+  /** Unused: the cloud no longer draws links between incidents. */
   links: [number, number][];
 }
 
 const REL_SIZE: Record<Severity, number> = { critical: 1, high: 0.78, medium: 0.62, low: 0.5, unknown: 0.5 };
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
-const MAX_LINKS = 4000;
 
 /** Small seeded PRNG (mulberry32) so d3-force's jiggle is reproducible. */
 function seeded(seed: number) {
@@ -78,9 +77,11 @@ interface SimNode extends SimulationNodeDatum {
   r: number;
 }
 
-export function computeLayout(entries: IndexEntry[], by: GroupBy, width: number): CloudLayout {
+export function computeLayout(entries: IndexEntry[], by: GroupBy, width: number, fitHeight?: number): CloudLayout {
   const mobile = width < 640;
-  const maxHeight = mobile ? Math.round(width * 1.3) : Math.round(Math.min(width * 0.6, 860));
+  const natural = mobile ? Math.round(width * 1.3) : Math.round(Math.min(width * 0.6, 860));
+  // On desktop, keep the whole cloud on screen when the caller says how much room there is.
+  const maxHeight = !mobile && fitHeight ? Math.max(360, Math.min(natural, fitHeight)) : natural;
   if (!entries.length || width <= 0) return { width, height: mobile ? 320 : 420, nodes: [], groups: [], links: [] };
 
   // --- Sizing: aim for nodes covering ~20% of the target area, within limits.
@@ -198,35 +199,5 @@ export function computeLayout(entries: IndexEntry[], by: GroupBy, width: number)
     g.r = g.r * k;
   });
 
-  return { width, height, nodes, groups, links: buildLinks(nodes) };
-}
-
-/** Links incidents that share a threat actor or an organisation (chained by date). */
-function buildLinks(nodes: CloudNode[]): [number, number][] {
-  const chains = new Map<string, number[]>();
-  nodes.forEach((n, i) => {
-    const keys = [`o:${n.entry.orgId}`];
-    if (n.entry.actor) keys.push(`a:${n.entry.actor.toLowerCase()}`);
-    for (const key of keys) {
-      const list = chains.get(key);
-      if (list) list.push(i);
-      else chains.set(key, [i]);
-    }
-  });
-  const links: [number, number][] = [];
-  const seen = new Set<string>();
-  for (const list of chains.values()) {
-    if (list.length < 2) continue;
-    list.sort((a, b) => nodes[a].entry.reported.localeCompare(nodes[b].entry.reported) || a - b);
-    for (let i = 1; i < list.length && links.length < MAX_LINKS; i++) {
-      const a = Math.min(list[i - 1], list[i]);
-      const b = Math.max(list[i - 1], list[i]);
-      const id = `${a}-${b}`;
-      if (!seen.has(id)) {
-        seen.add(id);
-        links.push([a, b]);
-      }
-    }
-  }
-  return links;
+  return { width, height, nodes, groups, links: [] };
 }
