@@ -10,6 +10,10 @@ export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export const revalidate = 3600;
 
+// The renderer over-measures some words and leaves a wide gap after them. No-break
+// spaces avoid it, so they are used wherever the text fits on one line anyway.
+const nb = (text: string) => text.replace(/ /g, "\u00A0");
+
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const id = publicIdFromSlug(slug);
@@ -37,17 +41,14 @@ export default async function Image({ params }: { params: Promise<{ slug: string
               </div>
             </div>
           )}
-          <div style={{ display: "flex", fontSize: name.length > 40 ? 60 : 78, fontWeight: 700, lineHeight: 1.1, letterSpacing: -1.5 }}>{name}</div>
+          <div style={{ display: "flex", fontSize: name.length > 24 ? 60 : 78, fontWeight: 700, lineHeight: 1.1, letterSpacing: -1.5 }}>
+            {name.length > 24 ? name : nb(name)}
+          </div>
         </div>
         <div style={{ display: "flex", gap: 40, fontSize: 28, color: "#5f5e5b" }}>
-          {i ? (
-            <>
-              <div style={{ display: "flex" }}>{i.country_name ?? "Country not disclosed"}</div>
-              <div style={{ display: "flex" }}>Reported {formatDate(i.reported_date)}</div>
-            </>
-          ) : (
-            <div style={{ display: "flex" }}>A public record of cyberattacks happening around the world.</div>
-          )}
+          {i && <div style={{ display: "flex" }}>{nb(i.country_name ?? "Country not disclosed")}</div>}
+          {i && <div style={{ display: "flex" }}>{nb(`Reported ${formatDate(i.reported_date)}`)}</div>}
+          {!i && <div style={{ display: "flex" }}>{nb("A public record of cyberattacks happening around the world.")}</div>}
         </div>
       </div>
     ),

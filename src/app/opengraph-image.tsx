@@ -13,6 +13,10 @@ const TAGS = [
   { text: "DDoS", bg: "#F4F0F8", fg: "#5E3F86" },
 ];
 
+// The renderer over-measures some words ("Cyberattacks") and leaves a wide gap after them.
+// Joining words with no-break spaces avoids it, so each line is set by hand.
+const nb = (text: string) => text.replace(/ /g, "\u00A0");
+
 export default function Image() {
   return new ImageResponse(
     (
@@ -24,8 +28,11 @@ export default function Image() {
           {SITE_NAME}
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-          <div style={{ fontSize: 76, fontWeight: 700, lineHeight: 1.1, letterSpacing: -1.5 }}>Cyberattacks are happening everywhere.</div>
-          <div style={{ fontSize: 34, color: "#5f5e5b" }}>A public record of cyberattacks happening around the world.</div>
+          <div style={{ display: "flex", flexDirection: "column", fontSize: 76, fontWeight: 700, lineHeight: 1.1, letterSpacing: -1.5 }}>
+            <div style={{ display: "flex" }}>{nb("Cyberattacks are happening")}</div>
+            <div style={{ display: "flex" }}>{nb("everywhere.")}</div>
+          </div>
+          <div style={{ display: "flex", fontSize: 34, color: "#5f5e5b" }}>{nb("A public record of cyberattacks happening around the world.")}</div>
         </div>
         <div style={{ display: "flex", gap: 12 }}>
           {TAGS.map((t) => (
