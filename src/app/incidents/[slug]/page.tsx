@@ -4,7 +4,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { IncidentTable } from "@/components/IncidentTable";
 import { NotConfigured } from "@/components/NotConfigured";
 import { DEMO_MODE, isConfigured, plumCyberUrl, SITE_NAME, SITE_URL } from "@/lib/config";
-import { coverFor, POLICIES } from "@/lib/cover";
+import { coverFor } from "@/lib/cover";
 import { getIncident, getIncidentRevisions, getIncidentSources, getRelatedIncidents, publicIdFromSlug } from "@/lib/data";
 import { formatDate, formatDateTime, formatNumber, formatUsd, NOT_DISCLOSED } from "@/lib/format";
 import {
@@ -405,7 +405,6 @@ function History({ revisions }: { revisions: Revision[] }) {
 function Cover({ incident: i }: { incident: Incident }) {
   const { lines, watch } = coverFor(i);
   if (!lines.length) return null;
-  const used = [...new Set(lines.map((l) => l.policy))].map((k) => POLICIES[k]);
   return (
     <section className="mt-8 border-2 border-ink" aria-labelledby="cover-title">
       <div className="border-b-2 border-ink bg-mark px-3 py-2">
@@ -436,19 +435,7 @@ function Cover({ incident: i }: { incident: Incident }) {
           </ul>
         </div>
       )}
-      <div className="flex flex-col gap-3 px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-[0.8125rem] text-muted-strong">
-          Sections from{" "}
-          {used.map((p, n) => (
-            <span key={p.product}>
-              {n > 0 && " and "}
-              <a href={p.source} target="_blank" rel="noopener noreferrer" className="link">
-                {p.insurer} {p.product}
-              </a>
-            </span>
-          ))}
-          . A summary only: what a policy pays depends on its wording, limits and the cover bought. This is not advice.
-        </p>
+      <div className="px-3 py-3">
         <a href={plumCyberUrl("incident_cover")} className="btn btn-accent shrink-0">
           Get a cyber quote from Plum
         </a>
