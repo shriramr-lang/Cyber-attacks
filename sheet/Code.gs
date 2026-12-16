@@ -168,6 +168,8 @@ const DEFAULT_FEEDS = [
   ['medianama-ransomware', 'MediaNama', 'rss', 'https://www.medianama.com/?s=ransomware&feed=rss2', 'https://www.medianama.com', 'publication', 'incidents', 'high', true],
   ['inc42-data-breach', 'Inc42', 'rss', 'https://inc42.com/?s=data+breach&feed=rss2', 'https://inc42.com', 'publication', 'mixed', 'high', true],
   ['inc42-cyberattack', 'Inc42', 'rss', 'https://inc42.com/?s=cyberattack&feed=rss2', 'https://inc42.com', 'publication', 'mixed', 'high', true],
+  ['medianama-hacked', 'MediaNama', 'rss', 'https://www.medianama.com/?s=hacked&feed=rss2', 'https://www.medianama.com', 'publication', 'incidents', 'high', true],
+  ['thecyberexpress-indian', 'The Cyber Express', 'rss', 'https://thecyberexpress.com/?s=Indian&feed=rss2', 'https://thecyberexpress.com', 'publication', 'incidents', 'medium', false],
   ['ncsc-uk', 'UK National Cyber Security Centre', 'rss', 'https://www.ncsc.gov.uk/api/1/services/v1/all-rss-feed.xml', 'https://www.ncsc.gov.uk', 'government', 'mixed', 'high', false],
   ['cisa-advisories', 'CISA Cybersecurity Advisories', 'rss', 'https://www.cisa.gov/cybersecurity-advisories/all.xml', 'https://www.cisa.gov/news-events/cybersecurity-advisories', 'government', 'advisories', 'high', false],
   ['cisa-kev', 'CISA Known Exploited Vulnerabilities', 'cisa_kev', 'https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json', 'https://www.cisa.gov/known-exploited-vulnerabilities-catalog', 'government', 'advisories', 'high', false, 30],
