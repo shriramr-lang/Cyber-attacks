@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { IncidentTable } from "@/components/IncidentTable";
 import { NotConfigured } from "@/components/NotConfigured";
-import { DEMO_MODE, isConfigured, SITE_NAME, SITE_URL } from "@/lib/config";
+import { DEMO_MODE, isConfigured, plumCyberUrl, SITE_NAME, SITE_URL } from "@/lib/config";
+import { coverFor, POLICIES } from "@/lib/cover";
 import { getIncident, getIncidentRevisions, getIncidentSources, getRelatedIncidents, publicIdFromSlug } from "@/lib/data";
 import { formatDate, formatDateTime, formatNumber, formatUsd, NOT_DISCLOSED } from "@/lib/format";
 import {
@@ -138,6 +139,8 @@ export default async function IncidentPage({ params }: Props) {
 
           <h2 className="mt-8 border-b-2 border-ink pb-1 text-lg font-bold">Known impact</h2>
           <ImpactText incident={i} />
+
+          <Cover incident={i} />
 
           <h2 className="mt-8 border-b-2 border-ink pb-1 text-lg font-bold">Attribution</h2>
           <p className="mt-2">
@@ -394,6 +397,62 @@ function History({ revisions }: { revisions: Revision[] }) {
           );
         })}
       </ol>
+    </section>
+  );
+}
+
+/** The sections of an Indian cyber policy that match this incident's facts, with the source document and a quote link. */
+function Cover({ incident: i }: { incident: Incident }) {
+  const { lines, watch } = coverFor(i);
+  if (!lines.length) return null;
+  const used = [...new Set(lines.map((l) => l.policy))].map((k) => POLICIES[k]);
+  return (
+    <section className="mt-8 border-2 border-ink" aria-labelledby="cover-title">
+      <div className="border-b-2 border-ink bg-mark px-3 py-2">
+        <h2 id="cover-title" className="text-lg font-bold">Where cyber insurance could have helped</h2>
+        <p className="text-[0.875rem]">
+          {i.verification_status === "alleged" ? "If the claim is true, these" : "These"} parts of a cyber insurance policy sold in India match what
+          is known about this attack.
+        </p>
+      </div>
+      <ul>
+        {lines.map((l) => (
+          <li key={l.section} className="grid gap-1 border-b border-ink px-3 py-2.5 sm:grid-cols-[7.5rem_1fr] sm:gap-3">
+            <span className={`label self-start ${l.kind === "liability" ? "text-accent" : "text-muted-strong"}`}>
+              {l.kind === "liability" ? "Liability" : "Own costs"}
+            </span>
+            <div>
+              <p className="font-bold">{l.section}</p>
+              <p className="text-[0.9375rem]">{l.why}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+      {watch.length > 0 && (
+        <div className="border-b border-ink px-3 py-2.5 text-[0.875rem]">
+          <p className="font-bold">Worth checking</p>
+          <ul className="prose-editorial mt-1">
+            {watch.map((w) => <li key={w}>{w}</li>)}
+          </ul>
+        </div>
+      )}
+      <div className="flex flex-col gap-3 px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-[0.8125rem] text-muted-strong">
+          Sections from{" "}
+          {used.map((p, n) => (
+            <span key={p.product}>
+              {n > 0 && " and "}
+              <a href={p.source} target="_blank" rel="noopener noreferrer" className="link">
+                {p.insurer} {p.product}
+              </a>
+            </span>
+          ))}
+          . A summary only: what a policy pays depends on its wording, limits and the cover bought. This is not advice.
+        </p>
+        <a href={plumCyberUrl("incident_cover")} className="btn btn-accent shrink-0">
+          Get a cyber quote from Plum
+        </a>
+      </div>
     </section>
   );
 }
