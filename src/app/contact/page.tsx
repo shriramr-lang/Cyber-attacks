@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { RequestForm } from "@/components/RequestForm";
 import { StaticPage } from "@/components/StaticPage";
 import { CONTACT_EMAIL } from "@/lib/config";
 import { hasRequestForm } from "@/lib/hubspot";
 import { recordIdFrom } from "@/lib/requests";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Contact",
   description: "Report a missing incident or request a correction to a Cyberattacks.fyi record.",
-  alternates: { canonical: "/contact" },
-};
+  path: "/contact",
+});
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 

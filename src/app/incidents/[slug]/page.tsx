@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { social } from "@/lib/seo";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { IncidentTable } from "@/components/IncidentTable";
@@ -49,7 +50,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: `/incidents/${incident.slug}` },
-    openGraph: { type: "article", title, description, url: `/incidents/${incident.slug}`, modifiedTime: incident.updated_at },
+    ...social(title, description, `/incidents/${incident.slug}`, { type: "article", image: false, extra: { modifiedTime: incident.updated_at } }),
   };
 }
 

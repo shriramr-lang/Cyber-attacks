@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { Breadcrumbs, breadcrumbJsonLd } from "@/components/browse/CollectionView";
 import { CountTable } from "@/components/browse/CountTable";
 import { NotConfigured } from "@/components/NotConfigured";
@@ -15,12 +16,11 @@ const TITLE = "Cyberattacks by country";
 const LEAD =
   "Publicly reported cyberattacks in the database, grouped by the country of the organisation attacked. Reporting is uneven across countries and languages, so these counts reflect coverage as much as attacks.";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: TITLE,
   description: "Publicly reported cyberattacks grouped by the country of the organisation attacked, from India to the United States. Each record links to its sources.",
-  alternates: { canonical: "/countries" },
-  openGraph: { type: "website", title: TITLE, url: "/countries" },
-};
+  path: "/countries",
+});
 
 export default async function CountriesPage() {
   const crumbs = [{ name: "Home", href: "/" }, { name: "Countries", href: "/countries" }];

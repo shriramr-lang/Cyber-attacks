@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { social } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { CollectionView, collectionJsonLd } from "@/components/browse/CollectionView";
 import { NotConfigured } from "@/components/NotConfigured";
@@ -33,7 +34,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: path },
-    openGraph: { type: "website", title: `Cyberattacks in ${place}`, description, url: path },
+    ...social(`Cyberattacks in ${place}`, description, path),
     robots: n >= MIN_INDEXABLE && !DEMO_MODE ? { index: true, follow: true } : { index: false, follow: true },
     other: { "geo.country": country.code },
   };
@@ -71,6 +72,7 @@ export default async function CountryPage(props: Props) {
       intro={intro}
       entries={data.entries}
       facets={["category", "industry"]}
+      showCountry={false}
       rows={data.rows}
       total={data.total}
       page={page}

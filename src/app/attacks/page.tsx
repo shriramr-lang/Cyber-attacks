@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { Breadcrumbs, breadcrumbJsonLd } from "@/components/browse/CollectionView";
 import { CountTable } from "@/components/browse/CountTable";
 import { NotConfigured } from "@/components/NotConfigured";
@@ -13,12 +14,11 @@ export const revalidate = 300;
 const TITLE = "Cyberattacks by type";
 const LEAD = "Publicly reported cyberattacks in the database, grouped by the main type of attack.";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: TITLE,
   description: "Publicly reported ransomware attacks, data breaches, phishing, DDoS and other cyberattacks, grouped by type. Each record links to its sources.",
-  alternates: { canonical: "/attacks" },
-  openGraph: { type: "website", title: TITLE, url: "/attacks" },
-};
+  path: "/attacks",
+});
 
 export default async function AttackTypesPage() {
   const crumbs = [{ name: "Home", href: "/" }, { name: "Attack types", href: "/attacks" }];

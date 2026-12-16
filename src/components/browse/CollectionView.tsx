@@ -35,6 +35,7 @@ export function CollectionView({
   databaseHref,
   emptyText,
   jsonLd,
+  showCountry = true,
 }: {
   crumbs: Crumb[];
   title: string;
@@ -48,6 +49,7 @@ export function CollectionView({
   databaseHref: string;
   emptyText: string;
   jsonLd: object | null;
+  showCountry?: boolean;
 }) {
   return (
     <div className="container-page pt-8 sm:pt-12">
@@ -71,7 +73,7 @@ export function CollectionView({
 
       <div className="mt-8">
         {rows.length > 0 ? (
-          <IncidentTable rows={rows} caption={title} showAffected />
+          <IncidentTable rows={rows} caption={title} showCountry={showCountry} />
         ) : (
           <EmptyState title={emptyText}>
             Only publicly reported incidents with at least one traceable source are listed.

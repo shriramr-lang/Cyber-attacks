@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { Fraunces, Inter } from "next/font/google";
 import Image from "next/image";
 import Link from "next/link";
@@ -12,12 +13,11 @@ export const revalidate = 300;
 const serif = Fraunces({ subsets: ["latin"], axes: ["SOFT", "opsz"], variable: "--font-plum-serif" });
 const sans = Inter({ subsets: ["latin"], variable: "--font-plum-sans" });
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Why we built this",
-  description:
-    "Cyberattacks.fyi is a free, public record of reported cyberattacks, run by Plum. Plum is best known for health insurance and now offers cyber insurance with the same claims support.",
-  alternates: { canonical: "/about" },
-};
+  description: "Cyberattacks.fyi is a free, public record of reported cyberattacks, run by Plum. Plum is best known for health insurance and now offers cyber insurance with the same claims support.",
+  path: "/about",
+});
 
 const COVER = [
   { title: "Finding out what happened", body: "Forensic investigators work out how the attackers got in, what they touched and whether they are still inside." },

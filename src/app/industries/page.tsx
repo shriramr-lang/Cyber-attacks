@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { Breadcrumbs, breadcrumbJsonLd } from "@/components/browse/CollectionView";
 import { CountTable } from "@/components/browse/CountTable";
 import { NotConfigured } from "@/components/NotConfigured";
@@ -13,12 +14,11 @@ export const revalidate = 300;
 const TITLE = "Cyberattacks by industry";
 const LEAD = "Publicly reported cyberattacks in the database, grouped by the industry of the organisation attacked.";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: TITLE,
   description: "Publicly reported cyberattacks on hospitals, banks, schools, government bodies and other organisations, grouped by industry. Each record links to its sources.",
-  alternates: { canonical: "/industries" },
-  openGraph: { type: "website", title: TITLE, url: "/industries" },
-};
+  path: "/industries",
+});
 
 export default async function IndustriesPage() {
   const crumbs = [{ name: "Home", href: "/" }, { name: "Industries", href: "/industries" }];

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { social } from "@/lib/seo";
 import Link from "next/link";
 import { AutoSubmit } from "@/components/AutoSubmit";
 import { IncidentTable } from "@/components/IncidentTable";
@@ -22,6 +23,7 @@ export async function generateMetadata({ searchParams }: { searchParams: SP }): 
     title: "The database",
     description: "Search and filter every publicly reported cyberattack in the Cyberattacks.fyi database. Each record links to its original sources.",
     alternates: { canonical: "/database" },
+    ...social("The database", "Search and filter every publicly reported cyberattack in the Cyberattacks.fyi database. Each record links to its original sources.", "/database"),
     ...(filtered ? { robots: { index: false, follow: true } } : {}),
   };
 }

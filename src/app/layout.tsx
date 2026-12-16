@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { DemoBadge, DemoBanner } from "@/components/DemoBanner";
+import { social } from "@/lib/seo";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { DEMO_MODE, SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL, isConfigured } from "@/lib/config";
@@ -25,8 +26,7 @@ export const metadata: Metadata = DEMO_MODE
       description: SITE_DESCRIPTION,
       applicationName: SITE_NAME,
       alternates: { canonical: "/" },
-      openGraph: { type: "website", siteName: SITE_NAME, title: SITE_NAME, description: SITE_TAGLINE, url: "/" },
-      twitter: { card: "summary_large_image", title: SITE_NAME, description: SITE_TAGLINE },
+      ...social(SITE_NAME, SITE_TAGLINE, "/"),
       robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
       formatDetection: { telephone: false },
     };

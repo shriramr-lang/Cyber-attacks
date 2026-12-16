@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { AutoSubmit } from "@/components/AutoSubmit";
 import { EmptyState, NotConfigured } from "@/components/NotConfigured";
@@ -8,11 +9,11 @@ import { getAdvisories, parseAdvisoryQuery } from "@/lib/data";
 import { formatDate, plural } from "@/lib/format";
 import { SEVERITY_LABEL } from "@/lib/taxonomy";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Vulnerabilities & advisories",
   description: "Software vulnerabilities and security advisories from CISA, NIST NVD and other official sources, kept separate from confirmed attacks.",
-  alternates: { canonical: "/advisories" },
-};
+  path: "/advisories",
+});
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 

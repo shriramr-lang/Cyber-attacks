@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { AnalyticsView } from "@/components/analytics/AnalyticsView";
 import { NotConfigured } from "@/components/NotConfigured";
 import { isConfigured } from "@/lib/config";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Analytics",
   description: "Trends in publicly reported cyberattacks: over time, by industry, country, attack category and threat actor, largest breaches and reported financial impact.",
-  alternates: { canonical: "/analytics" },
-};
+  path: "/analytics",
+});
 
 export default function AnalyticsPage() {
   return (

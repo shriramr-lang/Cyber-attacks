@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { social } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { BriefingArchive, BriefingView, longDate } from "@/components/briefing/BriefingView";
 import { NotConfigured } from "@/components/NotConfigured";
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: `${b.title}: the daily briefing, ${longDate(date)}`,
     description: b.summary,
     alternates: { canonical: `/briefing/${date}` },
-    openGraph: { type: "article", title: b.title, description: b.summary, publishedTime: b.published_at ?? undefined },
+    ...social(b.title, b.summary, `/briefing/${date}`, { type: "article", extra: { publishedTime: b.published_at ?? undefined } }),
   };
 }
 

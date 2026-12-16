@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { NotConfigured } from "@/components/NotConfigured";
 import { SourceTable } from "@/components/SourceTable";
@@ -10,11 +11,11 @@ import { CATEGORIES, VERIFICATION } from "@/lib/taxonomy";
 
 export const revalidate = 300;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Methodology",
   description: "How Cyberattacks.fyi collects, classifies, verifies and deduplicates publicly reported cyberattacks, and every source it reads.",
-  alternates: { canonical: "/methodology" },
-};
+  path: "/methodology",
+});
 
 export default async function MethodologyPage() {
   const [sources, status] = isConfigured ? await Promise.all([getSources(), getSiteStatus()]) : [null, null];

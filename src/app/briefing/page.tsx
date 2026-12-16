@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { BriefingArchive, BriefingView } from "@/components/briefing/BriefingView";
 import { EmptyState, NotConfigured } from "@/components/NotConfigured";
 import { isConfigured } from "@/lib/config";
 import { getBriefingArchive, getLatestBriefing } from "@/lib/data";
 
 export const revalidate = 300;
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "The daily briefing",
   description: "A short, factual daily summary of the most significant publicly reported cyber incidents, with links to the original reporting.",
-  alternates: { canonical: "/briefing" },
-};
+  path: "/briefing",
+});
 
 export default async function BriefingPage() {
   if (!isConfigured) {

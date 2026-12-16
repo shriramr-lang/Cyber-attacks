@@ -4,7 +4,7 @@ import { formatCompact, formatDate, NOT_DISCLOSED } from "@/lib/format";
 import { CATEGORY_LABEL, industryName } from "@/lib/taxonomy";
 import { CategoryTag, StatusTag, Tag } from "./Tag";
 
-const TH = "border-b border-rule px-2.5 py-2 font-normal text-muted";
+const TH = "whitespace-nowrap border-b border-rule px-2.5 py-2 font-normal text-muted";
 const TD = "border-b border-rule px-2.5 py-2 align-top";
 const NEW_TONE = { bg: "#FDEBEC", fg: "#9F2F2D" };
 
@@ -25,11 +25,14 @@ export function IncidentTable({
   rows,
   caption,
   showAffected = false,
+  showCountry = true,
   highlightSince,
 }: {
   rows: IncidentListRow[];
   caption: string;
   showAffected?: boolean;
+  /** Off on a country's own page, where every row has the same country. */
+  showCountry?: boolean;
   /** Reported on/after this date (YYYY-MM-DD) is marked "New". */
   highlightSince?: string;
 }) {
@@ -39,9 +42,9 @@ export function IncidentTable({
         <caption className="sr-only">{caption}</caption>
         <thead>
           <tr className="label">
-            <th scope="col" className={`${TH} whitespace-nowrap`}><Glyph>◷</Glyph>Reported</th>
+            <th scope="col" className={TH}><Glyph>◷</Glyph>Reported</th>
             <th scope="col" className={TH}><Glyph>Aa</Glyph>Organisation</th>
-            <th scope="col" className={`${TH} hidden md:table-cell`}><Glyph>⌖</Glyph>Country</th>
+            {showCountry && <th scope="col" className={`${TH} hidden md:table-cell`}><Glyph>⌖</Glyph>Country</th>}
             <th scope="col" className={`${TH} hidden lg:table-cell`}><Glyph>▤</Glyph>Industry</th>
             <th scope="col" className={`${TH} hidden sm:table-cell`}><Glyph>◇</Glyph>Attack type</th>
             {showAffected && <th scope="col" className={`${TH} hidden text-right md:table-cell`}><Glyph>#</Glyph>Affected</th>}
@@ -71,12 +74,14 @@ export function IncidentTable({
                   </Link>
                   <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[0.8125rem] text-muted-strong sm:hidden">
                     <CategoryTag category={r.category} />
-                    {r.country_name ?? NOT_DISCLOSED}
+                    {showCountry && (r.country_name ?? NOT_DISCLOSED)}
                   </span>
                 </td>
-                <td className={`${TD} hidden md:table-cell`}>
-                  {r.country_name ?? <span className="text-muted">{NOT_DISCLOSED}</span>}
-                </td>
+                {showCountry && (
+                  <td className={`${TD} hidden md:table-cell`}>
+                    {r.country_name ?? <span className="text-muted">{NOT_DISCLOSED}</span>}
+                  </td>
+                )}
                 <td className={`${TD} hidden lg:table-cell`}>
                   {r.industry_name ?? industryName(r.industry_slug) ?? <span className="text-muted">{NOT_DISCLOSED}</span>}
                 </td>
@@ -84,7 +89,7 @@ export function IncidentTable({
                   <CategoryTag category={r.category} />
                 </td>
                 {showAffected && (
-                  <td className={`${TD} mono hidden text-right md:table-cell`}>
+                  <td className={`${TD} mono hidden whitespace-nowrap text-right md:table-cell`}>
                     {r.affected_count !== null ? formatCompact(r.affected_count) : <span className="text-muted">{NOT_DISCLOSED}</span>}
                   </td>
                 )}
