@@ -50,7 +50,7 @@ export function SiteFooter() {
         </nav>
       </div>
       <div className="border-t-2 border-ink">
-        <div className="container-page flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 py-4 text-sm">
+        <div className="container-page flex flex-wrap items-baseline gap-x-4 gap-y-2 py-4 text-sm">
           <p className="flex items-baseline gap-2">
             {CREDIT}
             <a href={PLUM_URL} className="relative top-[3px] shrink-0">
