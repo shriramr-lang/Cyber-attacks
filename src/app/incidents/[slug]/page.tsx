@@ -5,6 +5,7 @@ import { IncidentTable } from "@/components/IncidentTable";
 import { NotConfigured } from "@/components/NotConfigured";
 import { DEMO_MODE, isConfigured, plumCyberUrl, SITE_NAME, SITE_URL } from "@/lib/config";
 import { coverFor } from "@/lib/cover";
+import { hasRequestForm } from "@/lib/hubspot";
 import { getIncident, getIncidentRevisions, getIncidentSources, getRelatedIncidents, publicIdFromSlug } from "@/lib/data";
 import { formatDate, formatDateTime, formatNumber, formatUsd, NOT_DISCLOSED } from "@/lib/format";
 import {
@@ -187,7 +188,10 @@ export default async function IncidentPage({ params }: Props) {
             <Fact label="Date detected" mono>{i.technical?.discovered_date ? formatDate(i.technical.discovered_date) : null}</Fact>
             <Fact label="Last updated" mono>{formatDateTime(i.updated_at)}</Fact>
           </dl>
-          <Link href="/methodology" className="mt-3 inline-block text-sm">How records are verified</Link>
+          <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            <Link href="/methodology">How records are verified</Link>
+            {hasRequestForm && <Link href={`/contact?type=correction&record=${i.public_id}#request`}>Suggest a correction</Link>}
+          </p>
         </aside>
       </div>
 
