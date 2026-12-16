@@ -15,7 +15,8 @@
  *                creates or updates incidents. enrich_batch / enrich add the
  *                technical analysis (how, why, response) to records that lack
  *                it, from their source articles. records / revise let an
- *                editorial pass read and rewrite the text of stored records.
+ *                editorial pass read and rewrite the text of stored records;
+ *                set_status publishes, holds or rejects a record on an editor's say.
  *                feeds / preview_feed / backfill add sources, try a feed
  *                before adding it, and queue older articles from a feed's
  *                archive pages. Every call needs WRITE_KEY.
@@ -132,6 +133,7 @@ function doPost(e) {
       case 'enrich': return json_(enrich_(body.results));
       case 'records': return json_(records_(body.offset, body.limit));
       case 'revise': return json_(revise_(body.results));
+      case 'set_status': return json_(setStatus_(body.items));
       case 'enqueue': return json_(enqueue_(body.items));
       case 'feeds': return json_(upsertFeeds_(body.items));
       case 'advisories': return json_(upsertAdvisories_(body.items));
@@ -777,6 +779,45 @@ function revise_(results) {
     if (raw.reenrich === true) { patch.enriched_at = ''; patch.enrich_lease_until = ''; out.reenrich.push(id); }
     if (Object.keys(patch).length) setCells_(incidents, row.row, patch);
     (changed ? out.updated : out.unchanged).push(id);
+  });
+  return out;
+}
+
+/**
+ * An editor's decision on stored records: {items: [{public_id, status, verification, review_note}]}.
+ * status is published, review or rejected; verification (optional) is confirmed, reported or alleged;
+ * review_note (optional) replaces the note. Only the fields present change. The scheduled tasks never call
+ * this: it is for publishing or rejecting records when an editor says so.
+ */
+function setStatus_(items) {
+  if (!Array.isArray(items)) throw new Error('items must be an array');
+  const incidents = readTable_('incidents');
+  const out = { updated: [], unchanged: [], rejected: [] };
+  items.forEach(function (raw) {
+    const id = str_(raw && raw.public_id).toUpperCase();
+    const row = /^CA-\d{6,}$/.test(id) ? findIncident_(incidents, id) : null;
+    const reject = function (reason) { out.rejected.push({ public_id: id, reason: reason }); };
+    if (!row) return reject('no such record');
+    const patch = {};
+    if (raw.status !== undefined) {
+      if (['published', 'review', 'rejected'].indexOf(raw.status) < 0) return reject('status must be published, review or rejected');
+      patch.status = raw.status;
+    }
+    if (raw.verification !== undefined) {
+      if (!VERIFICATION_RANK.hasOwnProperty(raw.verification)) return reject('verification must be confirmed, reported or alleged');
+      patch.verification = raw.verification;
+    }
+    if (raw.review_note !== undefined) patch.review_note = str_(raw.review_note, 300);
+    const problem = editorialProblem_(patch, ['review_note']);
+    if (problem) return reject('editorial standard: ' + problem);
+    Object.keys(patch).forEach(function (k) {
+      const before = row.obj[k] === null || row.obj[k] === undefined ? '' : String(row.obj[k]);
+      if (String(patch[k]) === before) delete patch[k];
+    });
+    if (!Object.keys(patch).length) return out.unchanged.push(id);
+    patch.updated_at = nowIso_();
+    setCells_(incidents, row.row, patch);
+    out.updated.push(id);
   });
   return out;
 }

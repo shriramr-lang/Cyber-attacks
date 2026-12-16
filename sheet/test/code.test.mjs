@@ -369,6 +369,38 @@ test("records lists the text of live records, and revise rewrites, clears or re-
   assert.deepEqual(post(api, { action: "enrich_batch", limit: 5 }).records.map((r) => r.public_id), ["CA-000002"]);
 });
 
+test("set_status publishes, relabels or rejects a record on an editor's say", () => {
+  const { api, sheets } = seededContext();
+  post(api, { action: "collect" });
+  const urls = post(api, { action: "next_batch", limit: 10 }).items.map((i) => i.url);
+  post(api, { action: "submit", results: [
+    { url: urls.find((u) => u.includes("fabrikam-claim")), classification: "alleged_attack", advisory: null,
+      incidents: [incident({ organisation_name: "Fabrikam Logistics" })] },
+  ] });
+  assert.equal(sheets.get("incidents").objects()[0].status, "review");
+  const out = post(api, { action: "set_status", items: [
+    { public_id: "CA-000001", status: "published", verification: "reported", review_note: "" },
+    { public_id: "CA-000001", status: "published" },
+    { public_id: "CA-000001", status: "live" },
+    { public_id: "CA-000001", verification: "certain" },
+    { public_id: "CA-000001", review_note: "Checked \u2014 fine" },
+    { public_id: "CA-000009", status: "published" },
+  ] });
+  assert.deepEqual(out.updated, ["CA-000001"]);
+  assert.deepEqual(out.unchanged, ["CA-000001"]);
+  assert.deepEqual(out.rejected.map((r) => r.reason), [
+    "status must be published, review or rejected",
+    "verification must be confirmed, reported or alleged",
+    "editorial standard: review_note contains an em or en dash (use a full stop, comma, colon or brackets, and \"to\" for ranges)",
+    "no such record",
+  ]);
+  const rec = sheets.get("incidents").objects()[0];
+  assert.equal(rec.status, "published");
+  assert.equal(rec.verification, "reported");
+  assert.equal(rec.review_note, "");
+  assert.ok(post(api, { action: "unknown_thing" }).error);
+});
+
 test("collect fetches the article itself when the feed only has a teaser", () => {
   const day = new Date().toUTCString();
   const rss = `<?xml version="1.0"?><rss version="2.0"><channel><title>T</title>
