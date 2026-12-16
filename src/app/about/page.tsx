@@ -215,7 +215,7 @@ export default async function AboutPage() {
               <p>
                 Every day a pipeline reads official advisories, regulatory filings and security publications, extracts the facts and publishes
                 them. Anything uncertain goes to an editor first. See the <Link href="/methodology">methodology</Link> and the{" "}
-                <Link href="/sources">sources</Link>.
+                <Link href="/methodology#sources">sources</Link>.
               </p>
             </div>
           </div>

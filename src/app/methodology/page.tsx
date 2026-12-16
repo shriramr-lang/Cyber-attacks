@@ -1,26 +1,44 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { NotConfigured } from "@/components/NotConfigured";
+import { SourceTable } from "@/components/SourceTable";
 import { StaticPage } from "@/components/StaticPage";
+import { isConfigured } from "@/lib/config";
+import { getSiteStatus, getSources } from "@/lib/data";
+import { formatDateTime } from "@/lib/format";
 import { CATEGORIES, VERIFICATION } from "@/lib/taxonomy";
+
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "Methodology",
-  description: "How Cyberattacks.fyi collects, classifies, verifies and deduplicates publicly reported cyberattacks.",
+  description: "How Cyberattacks.fyi collects, classifies, verifies and deduplicates publicly reported cyberattacks, and every source it reads.",
   alternates: { canonical: "/methodology" },
 };
 
-export default function MethodologyPage() {
+export default async function MethodologyPage() {
+  const [sources, status] = isConfigured ? await Promise.all([getSources(), getSiteStatus()]) : [null, null];
   return (
     <StaticPage title="Methodology" lead="How a news report becomes a record, and how the record is kept accurate.">
       <h2>1. Collection</h2>
       <p>
-        Once every 24 hours the pipeline fetches new items from the <Link href="/sources">source registry</Link>: official advisories (such as
+        Once every 24 hours the pipeline fetches new items from the <a href="#sources">sources listed below</a>: official advisories (such as
         CISA and NIST&rsquo;s National Vulnerability Database) and RSS feeds from established security publications. It reads published APIs
         and feeds, and reads the article page when a feed carries only a short teaser. For each item it keeps the headline, link and publication date, plus the text the feed provides until
         the item has been processed; that text is then deleted. Full articles are never republished. If one source fails, the others continue;
         failures are logged and retried the next day.
       </p>
-      <h2>2. Classification</h2>
+      <h2 id="sources">2. Sources</h2>
+      <p>
+        Sources are read through their official feeds and APIs, within their terms of use. Cyberattacks.fyi stores structured facts and links
+        to the original reporting; it does not republish articles. Reliability ratings decide whether incidents from a source can be
+        published automatically or need an editor&rsquo;s review first.
+      </p>
+      {status?.last_refreshed_at && (
+        <p className="mono text-sm text-muted-strong">Last successful refresh: {formatDateTime(status.last_refreshed_at)}</p>
+      )}
+      {sources ? <SourceTable sources={sources} headingLevel={3} /> : <NotConfigured what="sources" />}
+      <h2>3. Classification</h2>
       <p>Each report is classified as exactly one of:</p>
       <ul>
         <li><strong>Confirmed attack</strong>: confirmed by the affected organisation, a regulator or law enforcement.</li>
@@ -35,7 +53,7 @@ export default function MethodologyPage() {
         Only the three attack classes can become incidents. Vulnerabilities and advisories go to a <Link href="/advisories">separate section</Link>{" "}
         and are never counted as attacks. An attack must name the victim organisation; &ldquo;a US hospital&rdquo; is not enough.
       </p>
-      <h2>3. Extraction</h2>
+      <h2>4. Extraction</h2>
       <p>
         A language model (Anthropic&rsquo;s Claude) reads each relevant report and extracts structured fields: organisation, country, industry,
         attack category, dates, threat actor, people affected, financial impact, data types involved, severity and status. For security
@@ -51,7 +69,7 @@ export default function MethodologyPage() {
         <li>Personal data, credentials and leaked samples are never stored.</li>
       </ul>
       <p>Every extracted record is then validated again in code: future dates, unnamed victims and attributions without a basis are rejected.</p>
-      <h2>4. Categories</h2>
+      <h2>5. Categories</h2>
       <ul>
         {CATEGORIES.map((c) => (
           <li key={c.value}>
@@ -59,7 +77,7 @@ export default function MethodologyPage() {
           </li>
         ))}
       </ul>
-      <h2>5. Severity</h2>
+      <h2>6. Severity</h2>
       <ul>
         <li><strong>Critical</strong>: disruption of critical infrastructure or essential national services, national-level government compromise, or 10 million or more people affected.</li>
         <li><strong>High</strong>: major operational disruption, sensitive data of many people, or 100,000 or more affected.</li>
@@ -67,7 +85,7 @@ export default function MethodologyPage() {
         <li><strong>Low</strong>: minor or short-lived impact, such as a brief DDoS or a defacement.</li>
         <li><strong>Not assessed</strong>: not enough information.</li>
       </ul>
-      <h2>6. Deduplication</h2>
+      <h2>7. Deduplication</h2>
       <p>
         The same attack is often reported many times. Each new report is compared with the incidents recorded over the previous four months.
         When it describes an incident already on record, the two are merged: the new source is added and any newly disclosed facts fill gaps,
@@ -75,7 +93,7 @@ export default function MethodologyPage() {
         matched to it, is held for an editor as a possible duplicate. Two separate attacks on the same organisation are kept as two incidents.
         Sharing a name is never enough to merge them.
       </p>
-      <h2>7. Verification and publication</h2>
+      <h2>8. Verification and publication</h2>
       <ul>
         {VERIFICATION.map((v) => (
           <li key={v.value}>
@@ -89,7 +107,7 @@ export default function MethodologyPage() {
         rejects it. No incident is published without at least one traceable source, and verification can be upgraded as new reporting
         arrives.
       </p>
-      <h2>8. Limitations</h2>
+      <h2>9. Limitations</h2>
       <p>
         Most attacks are never made public, and reporting is uneven across countries, sectors and languages. Counts here describe what was
         reported and documented. They do not measure how often attacks happen. Automated extraction can make mistakes; if you spot one, please{" "}

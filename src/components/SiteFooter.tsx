@@ -4,7 +4,7 @@ import { SITE_NAME } from "@/lib/config";
 
 const LINKS = [
   { href: "/about", label: "About Cyberattacks.fyi" },
-  { href: "/sources", label: "Data sources" },
+  { href: "/methodology#sources", label: "Data sources" },
   { href: "/methodology", label: "Methodology" },
   { href: "/contact", label: "Contact" },
   { href: "/disclaimer", label: "Disclaimer" },
