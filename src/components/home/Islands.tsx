@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 // load when they are about to scroll into view.
 const Placeholder = ({ h }: { h: number }) => <div style={{ minHeight: h }} aria-hidden="true" />;
 
-const CyberCloud = dynamic(() => import("../cloud/CyberCloud").then((m) => m.CyberCloud), {
+const AttacksByDay = dynamic(() => import("./AttacksByDay").then((m) => m.AttacksByDay), {
   ssr: false,
   loading: () => <Placeholder h={480} />,
 });
@@ -36,9 +36,9 @@ function WhenVisible({ children, minHeight }: { children: ReactNode; minHeight: 
   return <div ref={ref} style={show ? undefined : { minHeight }}>{show ? children : null}</div>;
 }
 
-export const LazyCloud = () => (
+export const LazyAttacksByDay = () => (
   <WhenVisible minHeight={480}>
-    <CyberCloud />
+    <AttacksByDay />
   </WhenVisible>
 );
 export const LazyMap = () => (

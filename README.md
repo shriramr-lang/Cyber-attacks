@@ -54,7 +54,7 @@ node sheet/test/serve.mjs              # fake web app with fictional records for
 src/app/                 Pages (App Router): home, database, incidents/[slug], analytics,
                          briefing, advisories, sources, methodology, about, contact, disclaimer,
                          admin (points editors to the sheet), api/index (compact data index)
-src/components/          UI: cloud/ (Cyber Cloud canvas), charts/, analytics/, admin/, ...
+src/components/          UI: home/ (home page charts), charts/, analytics/, admin/, ...
 src/lib/                 Data access (server-only), taxonomy, formatting, aggregation
 src/lib/sheet.ts         Reads the sheet's web app and builds the in-memory dataset
 src/lib/memory/          Queries over an in-memory dataset (sheet and demo)

@@ -104,7 +104,7 @@ export interface SiteStatus {
   first_reported_date: string | null;
 }
 
-/** One entry of the compact incident index (cloud, map, charts). */
+/** One entry of the compact incident index (home page chart, map, trends). */
 export interface IndexEntry {
   id: string; // public_id
   slug: string;

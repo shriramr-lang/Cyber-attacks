@@ -1,8 +1,8 @@
 import { isConfigured } from "@/lib/config";
 import { getIndexRaw } from "@/lib/data";
 
-// Compact, column-oriented index of every published incident. Feeds the cyber
-// cloud, map and charts on the client. Cached at the edge and in Next's data cache.
+// Compact, column-oriented index of every published incident. Feeds the home
+// page chart, map and trends on the client. Cached at the edge and in Next's data cache.
 export const revalidate = 300;
 
 export async function GET() {

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { IncidentTable } from "@/components/IncidentTable";
-import { LazyCloud, LazyMap, LazyTrends } from "@/components/home/Islands";
+import { LazyAttacksByDay, LazyMap, LazyTrends } from "@/components/home/Islands";
 import { EmptyState, NotConfigured } from "@/components/NotConfigured";
 import { SectionHeading } from "@/components/SectionHeading";
 import { Tag } from "@/components/Tag";
@@ -43,7 +43,7 @@ export default async function HomePage() {
         />
       )}
 
-      {/* Hero: headline, the numbers and the cloud, all on the first screen */}
+      {/* Hero: headline, the numbers and the last 30 days, all on the first screen */}
       <section className="container-page pt-8 sm:pt-12">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
@@ -84,9 +84,9 @@ export default async function HomePage() {
         )}
       </section>
 
-      {/* The cyber cloud */}
-      <section className="container-page mt-6" aria-label="The cyber cloud">
-        <LazyCloud />
+      {/* Every attack in the last 30 days */}
+      <section className="container-page mt-8">
+        <LazyAttacksByDay />
       </section>
 
       {/* 02 Recently reported */}

@@ -27,7 +27,7 @@ export const INDEX_COLUMNS = [
   "verification", "affected", "financial", "actor", "added", "access",
 ];
 
-/** The compact index behind the cloud, map and charts. */
+/** The compact index behind the home page chart, map and trends. */
 export function buildIndex(incidents: Incident[], generatedAt: string): RawIndex {
   return {
     generated_at: generatedAt,
