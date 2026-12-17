@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { social } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { BriefingArchive, BriefingView, longDate } from "@/components/briefing/BriefingView";
+import { NewsletterSignup } from "@/components/NewsletterSignup";
 import { NotConfigured } from "@/components/NotConfigured";
 import { isConfigured } from "@/lib/config";
 import { getBriefing, getBriefingArchive } from "@/lib/data";
@@ -39,6 +40,7 @@ export default async function BriefingEditionPage({ params }: Props) {
     <div className="container-page grid gap-10 pt-8 lg:grid-cols-12">
       <div className="lg:col-span-9">
         <BriefingView briefing={briefing} />
+        <NewsletterSignup className="mt-12" />
       </div>
       <aside className="lg:col-span-3">
         <BriefingArchive editions={archive} current={date} />

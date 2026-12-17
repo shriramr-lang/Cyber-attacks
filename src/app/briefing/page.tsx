@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
 import { BriefingArchive, BriefingView } from "@/components/briefing/BriefingView";
+import { NewsletterSignup } from "@/components/NewsletterSignup";
 import { EmptyState, NotConfigured } from "@/components/NotConfigured";
 import { isConfigured } from "@/lib/config";
 import { getBriefingArchive, getLatestBriefing } from "@/lib/data";
@@ -37,6 +38,7 @@ export default async function BriefingPage() {
             </EmptyState>
           </>
         )}
+        <NewsletterSignup className="mt-12" />
       </div>
       <aside className="lg:col-span-3">
         <BriefingArchive editions={archive} current={latest?.edition_date} />

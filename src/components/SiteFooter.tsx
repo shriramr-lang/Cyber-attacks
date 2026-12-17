@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { SITE_NAME } from "@/lib/config";
+import { NewsletterSignup } from "./NewsletterSignup";
 
 const LINKS = [
   { href: "/about", label: "About Cyberattacks.fyi" },
@@ -34,6 +35,7 @@ export function SiteFooter() {
             A public record of the internet&rsquo;s security incidents, updated every day. It covers publicly reported incidents only, so
             many attacks never appear here.
           </p>
+          <NewsletterSignup compact className="mt-6 max-w-sm" />
         </div>
         <nav aria-label="Footer" className="md:col-span-7 grid grid-cols-2 gap-8 sm:grid-cols-3">
           <ul className="space-y-1 text-sm">
