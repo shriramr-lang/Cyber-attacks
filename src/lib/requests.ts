@@ -135,3 +135,23 @@ export function parseRequest(raw: Record<string, unknown>, sentFrom?: string | n
         };
   return { ok: true, ticket, spam, values };
 }
+
+/** Escapes text for Slack: no links, mentions or channel alerts can be smuggled in. */
+export function slackEscape(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/@(channel|here|everyone)\b/gi, "@\u200B$1");
+}
+
+/** The message posted to the editors' Slack channel for one request. */
+export function slackMessage(ticket: Ticket) {
+  const text = [
+    `*${slackEscape(ticket.subject)}*`,
+    slackEscape(ticket.content),
+    "",
+    "_Sent through the public contact form. Check each link before opening it._",
+  ].join("\n");
+  return { text, unfurl_links: false, unfurl_media: false };
+}

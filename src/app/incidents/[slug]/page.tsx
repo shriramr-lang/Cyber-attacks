@@ -8,7 +8,7 @@ import { CategoryTag, SeverityTag, StatusTag, Tag } from "@/components/Tag";
 import { categoryHref, countryHref, industryHref } from "@/lib/browse";
 import { DEMO_MODE, isConfigured, plumCyberUrl, SITE_NAME, SITE_URL } from "@/lib/config";
 import { coverFor } from "@/lib/cover";
-import { hasRequestForm } from "@/lib/hubspot";
+import { hasRequestForm } from "@/lib/slack";
 import { getIncident, getIncidentRevisions, getIncidentSources, getRelatedIncidents, publicIdFromSlug } from "@/lib/data";
 import { formatDate, formatDateTime, formatNumber, formatUsd, NOT_DISCLOSED } from "@/lib/format";
 import {

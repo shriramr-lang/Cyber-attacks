@@ -1,7 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
-import { createTicket } from "@/lib/hubspot";
+import { postRequest } from "@/lib/slack";
 import { parseRequest, type FieldErrors, type RequestFields } from "@/lib/requests";
 
 export interface RequestState {
@@ -10,7 +10,7 @@ export interface RequestState {
   values?: Partial<RequestFields>;
 }
 
-/** Turns a contact form submission into a HubSpot ticket. Anyone can call this, so every field is checked again here. */
+/** Posts a contact form submission to the editors' Slack channel. Anyone can call this, so every field is checked again here. */
 export async function sendRequest(_prev: RequestState, formData: FormData): Promise<RequestState> {
   const raw: Record<string, string> = {};
   for (const [k, v] of formData.entries()) if (!k.startsWith("$ACTION") && typeof v === "string") raw[k] = v;
@@ -28,7 +28,7 @@ export async function sendRequest(_prev: RequestState, formData: FormData): Prom
   // A filled-in trap field means a bot: thank it and send nothing.
   if (parsed.spam) return { status: "sent" };
   try {
-    await createTicket(parsed.ticket);
+    await postRequest(parsed.ticket);
     return { status: "sent" };
   } catch (e) {
     console.error("contact request not sent:", e instanceof Error ? e.message : e);

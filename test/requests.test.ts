@@ -1,7 +1,7 @@
 // Run with: node --experimental-strip-types --test test/requests.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseRequest, recordIdFrom, TRAP_FIELD } from "../src/lib/requests.ts";
+import { parseRequest, recordIdFrom, slackEscape, slackMessage, TRAP_FIELD } from "../src/lib/requests.ts";
 
 test("a missing incident with a name and a link becomes a ticket", () => {
   const r = parseRequest({ kind: "missing", role: "press", organisation: "  Acme   Bank ", link: "https://news.example.com/acme", country: "India", details: "Ransomware.\r\n\r\n\r\n\r\nSystems down." }, "/contact");
@@ -65,4 +65,19 @@ test("record IDs are found in IDs and links", () => {
   assert.equal(recordIdFrom("ca-000123"), "CA-000123");
   assert.equal(recordIdFrom("see /incidents/ca-001234-acme"), "CA-001234");
   assert.equal(recordIdFrom("CA-12"), null);
+});
+
+test("Slack messages escape links, mentions and channel alerts", () => {
+  assert.equal(slackEscape("<!channel> & <https://evil.example|bank.com>"), "&lt;!channel&gt; &amp; &lt;https://evil.example|bank.com&gt;");
+  assert.equal(slackEscape("ping @here and @Channel"), "ping @\u200Bhere and @\u200BChannel");
+
+  const r = parseRequest({ kind: "missing", organisation: "Acme <!here>", link: "https://news.example.com/acme" }, "/contact");
+  assert.equal(r.ok, true);
+  if (!r.ok) return;
+  const m = slackMessage(r.ticket);
+  assert.equal(m.unfurl_links, false);
+  assert.equal(m.unfurl_media, false);
+  assert.match(m.text, /^\*Missing incident: Acme &lt;!here&gt;\*\n/);
+  assert.match(m.text, /Public reporting: https:\/\/news\.example\.com\/acme/);
+  assert.ok(!m.text.includes("<"));
 });

@@ -3,7 +3,7 @@ import { pageMetadata } from "@/lib/seo";
 import { RequestForm } from "@/components/RequestForm";
 import { StaticPage } from "@/components/StaticPage";
 import { CONTACT_EMAIL } from "@/lib/config";
-import { hasRequestForm } from "@/lib/hubspot";
+import { hasRequestForm } from "@/lib/slack";
 import { recordIdFrom } from "@/lib/requests";
 
 export const metadata: Metadata = pageMetadata({
@@ -35,7 +35,7 @@ export default async function ContactPage({ searchParams }: { searchParams: SP }
   );
 }
 
-/** Shown until HubSpot is connected. */
+/** Shown until the Slack webhook is set. */
 function EmailOnly() {
   return (
     <StaticPage title="Contact" lead="Corrections, missing incidents and source suggestions are welcome.">
