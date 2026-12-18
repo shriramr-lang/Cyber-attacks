@@ -2,95 +2,125 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { StaticPage } from "@/components/StaticPage";
-import { plumCyberUrl } from "@/lib/config";
+import { DEMO_MODE, isConfigured, plumCyberUrl, SITE_URL } from "@/lib/config";
+import { getIndex } from "@/lib/data";
+import { formatNumber } from "@/lib/format";
 import { pageMetadata } from "@/lib/seo";
 
+export const revalidate = 300;
+
 export const metadata: Metadata = pageMetadata({
-  title: "About",
+  title: "About: cyberattacks in India and cyber insurance",
   description:
-    "Cyberattacks are on the rise. Cyberattacks.fyi is a free public record of reported attacks, with simple ways to stay informed and protected.",
+    "Why cyberattacks in India are rising, why Plum built a free public record of them, and how Plum's cyber insurance for businesses covers data breaches, ransomware and the costs that follow.",
   path: "/about",
 });
 
-export default function AboutPage() {
+/*
+ * Four paragraphs, each under a question heading, so search engines and AI answer engines can lift
+ * a direct answer. The same text goes into the FAQ structured data below, so the two always match.
+ * Figures: CERT-In incident counts given to Parliament; DPDP Act penalty ceiling from the
+ * Government of India's DPDP Rules backgrounder; Plum's offer from plumhq.com/business and
+ * plumhq.com/buy-cyber-insurance.
+ */
+const WHY_IT_MATTERS = {
+  q: "Why are cyberattacks rising in India?",
+  a: "Cyberattacks in India are rising as more business moves online. CERT-In, India’s national agency for cyber security incidents, handled 20,41,360 incidents in 2024, up from 13,91,457 in 2022. Payments, payroll, customer data and daily operations now run on software and the cloud, so one stolen password or one system left without updates can stop a business or expose its customers. The stakes are higher too. Under the Digital Personal Data Protection Act, a business that fails to keep reasonable security safeguards can be fined up to ₹250 crore, and many types of cyber incident must be reported to CERT-In within six hours.",
+};
+
+function whyPlum(stats: { total: number; india: number; breachPct: number } | null) {
+  const record = stats
+    ? ` So far the record holds ${formatNumber(stats.total)} attacks, ${formatNumber(stats.india)} of them in India, and ${stats.breachPct}% of them are data breaches.`
+    : "";
+  return {
+    q: "Why does Plum run Cyberattacks.fyi?",
+    a: `Plum works with Indian businesses on insurance every day, and we keep seeing the same thing: most companies learn what a cyberattack costs only after it happens. We built Cyberattacks.fyi so founders, finance teams and IT leads can see the risk first. It is a public record of cyberattacks and data breaches, each explained in plain words with a link to the original reporting.${record} The record is free to use and will stay that way.`,
+  };
+}
+
+const WHAT_PLUM_OFFERS = {
+  q: "What does Plum’s cyber insurance cover?",
+  a: "Plum is best known for employee health insurance and works with more than 1,000 companies in India. It also offers business insurance, including cyber insurance, directors and officers (D&O) liability, professional indemnity and commercial general liability. A Plum cyber insurance policy is built around the costs that follow an attack: data breaches, cyber extortion such as ransomware, claims from customers and partners, business lost while systems are down, and legal and PR costs. Plum brings plans from trusted insurers into one place, its experts help you choose the cover that fits, and its team supports your claim from the first call to closure.",
+};
+
+const CTA = {
+  q: "How do I get cyber insurance for my business?",
+  a: "Tell Plum about your business and an expert will get back to you with plans and prices that suit it.",
+};
+
+export default async function AboutPage() {
+  const index = isConfigured ? await getIndex().catch(() => null) : null;
+  const stats =
+    index && index.length > 0
+      ? {
+          total: index.length,
+          india: index.filter((e) => e.country === "IN").length,
+          breachPct: Math.round((100 * index.filter((e) => e.category === "data_breach").length) / index.length),
+        }
+      : null;
+  const WHY_PLUM = whyPlum(stats);
+  const faqs = [WHY_IT_MATTERS, WHY_PLUM, WHAT_PLUM_OFFERS, CTA];
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "AboutPage",
+        "@id": `${SITE_URL}/about`,
+        url: `${SITE_URL}/about`,
+        name: "About Cyberattacks.fyi",
+        publisher: { "@id": "https://www.plumhq.com/#organization" },
+      },
+      {
+        "@type": "Organization",
+        "@id": "https://www.plumhq.com/#organization",
+        name: "Plum",
+        url: "https://www.plumhq.com",
+        logo: `${SITE_URL}/plum-logo.png`,
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+      },
+    ],
+  };
+
   return (
     <>
-      <StaticPage title="About" lead="A public record of cyberattacks, updated every day.">
-        <h2>Cyberattacks are on the rise</h2>
-        <p>
-          More of our lives and work now happens online: bank accounts, payroll, patient records, customer lists. Attackers have followed. In
-          2024, CERT-In, India&rsquo;s national agency for cyber security incidents, handled 20,41,360 incidents, up from 13,91,457 in 2022.
-        </p>
-        <p>
-          Most attacks never make the news. The ones that do often start the same way: a stolen password, a system that was not updated, or
-          an email that looked genuine.
-        </p>
-        <p className="text-sm text-muted">Source: CERT-In figures given to Parliament by the Government of India.</p>
+      {!DEMO_MODE && (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      )}
+      <StaticPage title="About Cyberattacks.fyi">
+        <h2>{WHY_IT_MATTERS.q}</h2>
+        <p>{WHY_IT_MATTERS.a}</p>
 
-        <h2>Why we keep this record</h2>
-        <p>
-          Knowing what is happening is the first step to being protected. Cyberattacks.fyi collects attacks that have been publicly reported
-          around the world and explains each one in plain words, with a link to the reporting it came from. You can see who was hit, how it
-          happened when that is known, and what it cost.
-        </p>
-        <ul>
-          <li>
-            Every record has at least one public source and is labelled <strong>confirmed</strong>, <strong>reported</strong> or{" "}
-            <strong>alleged</strong>.
-          </li>
-          <li>Missing facts are shown as &ldquo;Not disclosed&rdquo;. Nothing is estimated.</li>
-          <li>Attacks that were never made public are not in the record, and the site never publishes or links to leaked data.</li>
-        </ul>
-        <p>
-          The <Link href="/methodology">methodology</Link> explains how records are made and lists every source. The{" "}
-          <Link href="/briefing">daily briefing</Link> sums up the attacks reported each day.
-        </p>
+        <h2>{WHY_PLUM.q}</h2>
+        <p>{WHY_PLUM.a}</p>
 
-        <h2>Staying aware</h2>
-        <p>A few habits stop many of the attacks in this record.</p>
-        <ul>
-          <li>Turn on two-step sign-in for email, banking and work accounts.</li>
-          <li>Install updates for phones, laptops and software when they arrive.</li>
-          <li>
-            Be wary of urgent messages asking you to pay, sign in or share an OTP, even when they seem to come from someone you know.
-          </li>
-          <li>Use a different password for each account. A password manager makes this easy.</li>
-          <li>Keep backups of important files somewhere separate, and check that they can be restored.</li>
-        </ul>
-        <p>
-          If you are a victim of cyber fraud in India, call 1930 or report it at{" "}
-          <a href="https://cybercrime.gov.in" rel="noopener noreferrer">
-            cybercrime.gov.in
-          </a>
-          . Organisations must report certain cyber incidents to CERT-In within six hours of noticing them.
-        </p>
-
-        <h2>Protecting your business</h2>
-        <p>
-          Good habits lower the risk, but they cannot remove it. When an attack gets through, the costs arrive quickly: investigators to find
-          out what happened, telling the customers affected, legal advice and income lost while systems are down. Cyber insurance is built to
-          pay for costs like these.
-        </p>
-        <p>
-          Cyberattacks.fyi is run by Plum. Plum is best known for health insurance and now offers cyber insurance, with the same claims
-          support.
-        </p>
+        <h2>{WHAT_PLUM_OFFERS.q}</h2>
+        <p>{WHAT_PLUM_OFFERS.a}</p>
       </StaticPage>
 
       <div className="container-page">
         <aside
-          aria-label="Cyber insurance from Plum"
-          className="mt-8 flex max-w-[42rem] flex-col gap-5 rounded-md border border-rule bg-surface p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"
+          aria-labelledby="cta-title"
+          className="mt-10 flex max-w-[42rem] flex-col gap-5 rounded-md border border-rule bg-surface p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"
         >
           <div>
             <Image src="/plum-logo.png" alt="Plum" width={305} height={96} className="h-6 w-auto" />
-            <p className="mt-3 text-lg font-bold">Cyber insurance from Plum</p>
-            <p className="mt-1 text-[0.9375rem] text-muted-strong">With claims support that shows up when something goes wrong.</p>
+            <h2 id="cta-title" className="mt-3 text-lg font-bold">
+              {CTA.q}
+            </h2>
+            <p className="mt-1 text-[0.9375rem] text-muted-strong">{CTA.a}</p>
           </div>
           <a href={plumCyberUrl("about_banner")} className="btn btn-accent shrink-0 self-start px-4 py-2 sm:self-center">
             Get a cyber quote
           </a>
         </aside>
+        <p className="mt-6 max-w-[42rem] text-[0.8125rem] text-muted">
+          Sources: CERT-In figures given to Parliament by the Government of India, and the Digital Personal Data Protection Rules, 2025. How
+          the record is made: <Link href="/methodology">methodology</Link>.
+        </p>
       </div>
     </>
   );
