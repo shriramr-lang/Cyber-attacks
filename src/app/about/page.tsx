@@ -24,8 +24,8 @@ export const metadata: Metadata = pageMetadata({
  * backgrounder; Plum's offer from plumhq.com/business and plumhq.com/buy-cyber-insurance.
  */
 const WHY_IT_MATTERS = {
-  q: "Why are cyberattacks on the rise?",
-  a: "Cyberattacks are rising around the world because more of every business now runs online. In 2025, the average organisation faced 1,968 cyberattacks a week, 70% more than in 2023, according to Check Point Research. Payments, payroll, customer data and daily operations depend on software and the cloud, and attackers now use AI to make their scams more convincing, so one stolen password or one system left without updates can stop a business or expose its customers. Regulators are raising the stakes too. Europe’s GDPR allows fines of up to 4% of a company’s global turnover, and India’s Digital Personal Data Protection Act allows fines of up to ₹250 crore for failing to keep reasonable security safeguards.",
+  q: "How fast are cyberattacks growing?",
+  a: "In 2025, the average organisation faced 1,968 cyberattacks a week, 70% more than in 2023, according to Check Point Research. Payments, payroll, customer data and daily operations depend on software and the cloud, and attackers now use AI to make their scams more convincing, so one stolen password or one system left without updates can stop a business or expose its customers. Regulators are raising the stakes too. Europe’s GDPR allows fines of up to 4% of a company’s global turnover, and India’s Digital Personal Data Protection Act allows fines of up to ₹250 crore for failing to keep reasonable security safeguards.",
 };
 
 function whyPlum(stats: { total: number; india: number; breachPct: number } | null) {
