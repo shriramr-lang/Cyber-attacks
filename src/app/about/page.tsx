@@ -23,6 +23,10 @@ export const metadata: Metadata = pageMetadata({
  * 2025); GDPR Article 83; DPDP Act penalty ceiling from the Government of India's DPDP Rules
  * backgrounder; Plum's offer from plumhq.com/business and plumhq.com/buy-cyber-insurance.
  */
+/** What the site is: shown under the page title and used as the page's structured-data description. */
+const WHAT_IT_IS =
+  "Cyberattacks.fyi is a public, searchable record of cyberattacks and data breaches reported around the world. It is updated every day, and every attack is explained in plain words with a link to the reporting it came from.";
+
 const WHY_IT_MATTERS = {
   q: "How fast are cyberattacks growing?",
   a: "In 2025, the average organisation faced 1,968 cyberattacks a week, 70% more than in 2023, according to Check Point Research. Payments, payroll, customer data and daily operations depend on software and the cloud, and attackers now use AI to make their scams more convincing, so one stolen password or one system left without updates can stop a business or expose its customers. Regulators are raising the stakes too. Europe’s GDPR allows fines of up to 4% of a company’s global turnover, and India’s Digital Personal Data Protection Act allows fines of up to ₹250 crore for failing to keep reasonable security safeguards.",
@@ -34,7 +38,7 @@ function whyPlum(stats: { total: number; india: number; breachPct: number } | nu
     : "";
   return {
     q: "Why does Plum run Cyberattacks.fyi?",
-    a: `Plum works with Indian businesses on insurance every day, and we keep seeing the same thing: most companies learn what a cyberattack costs only after it happens. We built Cyberattacks.fyi so founders, finance teams and IT leads can see the risk first. It is a public record of cyberattacks and data breaches, each explained in plain words with a link to the original reporting.${record} The record is free to use and will stay that way.`,
+    a: `Plum works with Indian businesses on insurance every day, and we keep seeing the same thing: most companies learn what a cyberattack costs only after it happens. We built Cyberattacks.fyi so founders, finance teams and IT leads can see the risk first.${record} The record is free to use and will stay that way.`,
   };
 }
 
@@ -69,6 +73,7 @@ export default async function AboutPage() {
         "@id": `${SITE_URL}/about`,
         url: `${SITE_URL}/about`,
         name: "About Cyberattacks.fyi",
+        description: WHAT_IT_IS,
         publisher: { "@id": "https://www.plumhq.com/#organization" },
       },
       {
@@ -90,7 +95,7 @@ export default async function AboutPage() {
       {!DEMO_MODE && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       )}
-      <StaticPage title="About Cyberattacks.fyi">
+      <StaticPage title="About Cyberattacks.fyi" lead={WHAT_IT_IS}>
         <h2>{WHY_IT_MATTERS.q}</h2>
         <p>{WHY_IT_MATTERS.a}</p>
 
