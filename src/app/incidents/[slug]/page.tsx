@@ -167,7 +167,7 @@ export default async function IncidentPage({ params }: Props) {
             <Fact label="Organisation">{i.organisation_name}</Fact>
             <Fact label="Organisation type">{ORGANISATION_TYPE_LABEL[i.organisation_type]}</Fact>
             <Fact label="Country">{i.country_code ? <Link href={countryHref(i.country_code)} className="link">{i.country_name}</Link> : null}</Fact>
-            <Fact label="City">{i.city}</Fact>
+            <Fact optional label="City">{i.city}</Fact>
             <Fact label="Industry">{i.industry_slug ? <Link href={industryHref(i.industry_slug)} className="link">{industry}</Link> : null}</Fact>
             <Fact label="Attack type"><CategoryTag category={i.category} href={categoryHref(i.category)} /></Fact>
             {i.secondary_categories?.length ? (
@@ -177,21 +177,21 @@ export default async function IncidentPage({ params }: Props) {
                 </span>
               </Fact>
             ) : null}
-            <Fact label="Date of attack" mono>{i.attack_date ? formatDate(i.attack_date, i.attack_date_precision) : null}</Fact>
+            <Fact optional label="Date of attack" mono>{i.attack_date ? formatDate(i.attack_date, i.attack_date_precision) : null}</Fact>
             <Fact label="Date reported" mono>{formatDate(i.reported_date)}</Fact>
-            <Fact label="Incident status">{i.incident_status !== "unknown" ? INCIDENT_STATUS_LABEL[i.incident_status] : null}</Fact>
+            <Fact optional label="Incident status">{i.incident_status !== "unknown" ? INCIDENT_STATUS_LABEL[i.incident_status] : null}</Fact>
             <Fact label="Severity">{i.severity !== "unknown" ? <SeverityTag severity={i.severity} /> : null}</Fact>
             <Fact label="Verification"><StatusTag status={i.verification_status} /></Fact>
-            <Fact label="Threat actor">{i.threat_actor_name}</Fact>
-            <Fact label="Affected individuals" mono>{i.affected_count !== null ? formatNumber(i.affected_count) : null}</Fact>
-            <Fact label="Financial impact" mono>{i.financial_impact_usd !== null ? formatUsd(i.financial_impact_usd) : null}</Fact>
-            <Fact label="Data compromised">{i.data_compromised?.length ? i.data_compromised.join(", ") : null}</Fact>
-            <Fact label="Initial access">{i.technical?.initial_access ? INITIAL_ACCESS_LABEL[i.technical.initial_access] : null}</Fact>
-            <Fact label="Exploited CVEs" mono>
+            <Fact optional label="Threat actor">{i.threat_actor_name}</Fact>
+            <Fact optional label="Affected individuals" mono>{i.affected_count !== null ? formatNumber(i.affected_count) : null}</Fact>
+            <Fact optional label="Financial impact" mono>{i.financial_impact_usd !== null ? formatUsd(i.financial_impact_usd) : null}</Fact>
+            <Fact optional label="Data compromised">{i.data_compromised?.length ? i.data_compromised.join(", ") : null}</Fact>
+            <Fact optional label="Initial access">{i.technical?.initial_access ? INITIAL_ACCESS_LABEL[i.technical.initial_access] : null}</Fact>
+            <Fact optional label="Exploited CVEs" mono>
               {i.technical?.exploited_cves.length ? <CveLinks cves={i.technical.exploited_cves} /> : null}
             </Fact>
-            <Fact label="Technology involved">{i.technical?.affected_technology.length ? i.technical.affected_technology.join(", ") : null}</Fact>
-            <Fact label="Date detected" mono>{i.technical?.discovered_date ? formatDate(i.technical.discovered_date) : null}</Fact>
+            <Fact optional label="Technology involved">{i.technical?.affected_technology.length ? i.technical.affected_technology.join(", ") : null}</Fact>
+            <Fact optional label="Date detected" mono>{i.technical?.discovered_date ? formatDate(i.technical.discovered_date) : null}</Fact>
             <Fact label="Last updated" mono>{formatDateTime(i.updated_at)}</Fact>
           </dl>
           <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 border-t border-rule pt-3 text-sm text-muted-strong">
@@ -230,8 +230,13 @@ function KeyDate({ label, value, muted = false }: { label: string; value: string
   );
 }
 
-function Fact({ label, children, mono = false }: { label: string; children: React.ReactNode; mono?: boolean }) {
+/**
+ * One row of the Record panel. Core rows always show, with "Not disclosed" when empty. Optional rows
+ * (facts that most reports leave out, such as costs or CVEs) show only when this record has them.
+ */
+function Fact({ label, children, mono = false, optional = false }: { label: string; children: React.ReactNode; mono?: boolean; optional?: boolean }) {
   const empty = children === null || children === undefined || children === "";
+  if (empty && optional) return null;
   return (
     <div className="-mx-1.5 grid grid-cols-[9rem_1fr] gap-2 rounded px-1.5 py-1.5 hover:bg-surface">
       <dt className="text-muted">{label}</dt>

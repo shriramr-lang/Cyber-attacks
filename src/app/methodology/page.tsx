@@ -62,7 +62,7 @@ export default async function MethodologyPage() {
         and the organisation&rsquo;s response. Where a feed carries only a teaser, the article page itself is read. The rules are strict:
       </p>
       <ul>
-        <li>Only facts stated in the report are recorded. Anything else is &ldquo;Not disclosed&rdquo;.</li>
+        <li>Only facts stated in the report are recorded. Nothing is estimated, and facts that were not disclosed are left off the record.</li>
         <li>The attack date is recorded only when the report states it, and never confused with the publication date.</li>
         <li>A threat actor is named only with a stated basis: the group claimed the attack, or authorities, researchers or the victim attributed it. Speculation does not count.</li>
         <li>A root cause is recorded only when the organisation, investigators or the reporting state it; it is never inferred from the type of attack. A response records only what the organisation did or announced, and never advice.</li>
