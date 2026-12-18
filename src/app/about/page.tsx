@@ -10,22 +10,22 @@ import { pageMetadata } from "@/lib/seo";
 export const revalidate = 300;
 
 export const metadata: Metadata = pageMetadata({
-  title: "About: cyberattacks in India and cyber insurance",
+  title: "About: rising cyberattacks and cyber insurance",
   description:
-    "Why cyberattacks in India are rising, why Plum built a free public record of them, and how Plum's cyber insurance for businesses covers data breaches, ransomware and the costs that follow.",
+    "Why cyberattacks are rising worldwide, why Plum built a free public record of them, and how Plum's cyber insurance for businesses in India covers data breaches, ransomware and the costs that follow.",
   path: "/about",
 });
 
 /*
  * Four paragraphs, each under a question heading, so search engines and AI answer engines can lift
  * a direct answer. The same text goes into the FAQ structured data below, so the two always match.
- * Figures: CERT-In incident counts given to Parliament; DPDP Act penalty ceiling from the
- * Government of India's DPDP Rules backgrounder; Plum's offer from plumhq.com/business and
- * plumhq.com/buy-cyber-insurance.
+ * Figures: Check Point Research's 2026 Cyber Security Report (weekly attacks per organisation in
+ * 2025); GDPR Article 83; DPDP Act penalty ceiling from the Government of India's DPDP Rules
+ * backgrounder; Plum's offer from plumhq.com/business and plumhq.com/buy-cyber-insurance.
  */
 const WHY_IT_MATTERS = {
-  q: "Why are cyberattacks rising in India?",
-  a: "Cyberattacks in India are rising as more business moves online. CERT-In, India’s national agency for cyber security incidents, handled 20,41,360 incidents in 2024, up from 13,91,457 in 2022. Payments, payroll, customer data and daily operations now run on software and the cloud, so one stolen password or one system left without updates can stop a business or expose its customers. The stakes are higher too. Under the Digital Personal Data Protection Act, a business that fails to keep reasonable security safeguards can be fined up to ₹250 crore, and many types of cyber incident must be reported to CERT-In within six hours.",
+  q: "Why are cyberattacks on the rise?",
+  a: "Cyberattacks are rising around the world because more of every business now runs online. In 2025, the average organisation faced 1,968 cyberattacks a week, 70% more than in 2023, according to Check Point Research. Payments, payroll, customer data and daily operations depend on software and the cloud, and attackers now use AI to make their scams more convincing, so one stolen password or one system left without updates can stop a business or expose its customers. Regulators are raising the stakes too. Europe’s GDPR allows fines of up to 4% of a company’s global turnover, and India’s Digital Personal Data Protection Act allows fines of up to ₹250 crore for failing to keep reasonable security safeguards.",
 };
 
 function whyPlum(stats: { total: number; india: number; breachPct: number } | null) {
@@ -118,8 +118,8 @@ export default async function AboutPage() {
           </a>
         </aside>
         <p className="mt-6 max-w-[42rem] text-[0.8125rem] text-muted">
-          Sources: CERT-In figures given to Parliament by the Government of India, and the Digital Personal Data Protection Rules, 2025. How
-          the record is made: <Link href="/methodology">methodology</Link>.
+          Sources: Check Point Research, 2026 Cyber Security Report; the EU General Data Protection Regulation; India&rsquo;s Digital
+          Personal Data Protection Rules, 2025. How the record is made: <Link href="/methodology">methodology</Link>.
         </p>
       </div>
     </>
