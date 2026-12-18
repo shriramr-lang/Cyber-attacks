@@ -13,13 +13,6 @@ export const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || pr
 export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL || null;
 
 /**
- * The beehiiv subscribe form for the weekly email (beehiiv: Grow, Subscribe forms).
- * Public by design: it is the ID in the form's embed code. No signup box shows without it.
- */
-const BEEHIIV_FORM = (process.env.NEXT_PUBLIC_BEEHIIV_FORM_ID || "").trim();
-export const BEEHIIV_FORM_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(BEEHIIV_FORM) ? BEEHIIV_FORM : null;
-
-/**
  * Demo mode: the public pages show a generated, entirely fictional dataset
  * (src/lib/demo), every page says so, search engines are told not to index
  * the site and the editorial dashboard is switched off. Off unless
