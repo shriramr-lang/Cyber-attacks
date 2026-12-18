@@ -1,3 +1,4 @@
+import { NewsletterSignup } from "@/components/NewsletterSignup";
 import type { Metadata } from "next";
 import { social } from "@/lib/seo";
 import Link from "next/link";
@@ -201,6 +202,8 @@ export default async function IncidentPage({ params }: Props) {
       </div>
 
       {revisions.length > 0 && <History revisions={revisions} />}
+
+      <NewsletterSignup variant="band" className="mt-12" />
 
       {related.sameOrg.length > 0 && (
         <section className="mt-12">

@@ -18,7 +18,7 @@ export function SiteHeader({ status }: { status: SiteStatus | null }) {
       <a href="#main" className="sr-only-focusable absolute left-2 top-2 z-50 rounded bg-mark px-2 py-1 text-ink">
         Skip to content
       </a>
-      <div className="container-page flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-2">
+      <div className="container-page flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
         <Link
           href="/"
           className="-ml-1.5 flex items-center gap-2 rounded px-1.5 py-1 text-[0.9375rem] font-semibold no-underline hover:bg-hover"
@@ -30,7 +30,11 @@ export function SiteHeader({ status }: { status: SiteStatus | null }) {
           </svg>
           {SITE_NAME}
         </Link>
-        <nav aria-label="Main" className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        {/* Phones: beside the site name, with the menu on the next line. Wider: after the menu. */}
+        <Link href="/newsletter" className="btn btn-accent order-2 min-h-0 px-2.5 py-1 text-[0.8125rem] no-underline lg:order-3">
+          Weekly email
+        </Link>
+        <nav aria-label="Main" className="order-3 flex w-full flex-wrap items-center gap-x-4 gap-y-1 lg:order-2 lg:ml-auto lg:w-auto">
           <ul className="-mx-1.5 flex flex-wrap items-center text-[0.875rem] text-muted-strong">
             {NAV.map((n) => (
               <li key={n.href}>

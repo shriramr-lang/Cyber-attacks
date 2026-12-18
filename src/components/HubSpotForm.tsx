@@ -42,12 +42,15 @@ export function HubSpotForm({
   region,
   fallbackUrl,
   fallbackLabel,
+  inline = false,
 }: {
   portalId: string;
   formId: string;
   region: string;
   fallbackUrl: string;
   fallbackLabel: string;
+  /** Email field and button on one line, consent below. */
+  inline?: boolean;
 }) {
   const target = `hs-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const ref = useRef<HTMLDivElement>(null);
@@ -71,7 +74,7 @@ export function HubSpotForm({
 
   return (
     <>
-      <div id={target} ref={ref} className="hs-embed" />
+      <div id={target} ref={ref} className={inline ? "hs-embed hs-embed-inline" : "hs-embed"} />
       {failed && (
         <p className="text-sm">
           <a href={fallbackUrl} className="link" target="_blank" rel="noopener noreferrer">

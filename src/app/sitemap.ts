@@ -7,7 +7,7 @@ export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (DEMO_MODE) return []; // fictional records are never offered to search engines
-  const pages = ["", "/database", "/countries", "/attacks", "/industries", "/analytics", "/briefing", "/advisories", "/about", "/methodology", "/disclaimer", "/contact"];
+  const pages = ["", "/database", "/countries", "/attacks", "/industries", "/analytics", "/briefing", "/newsletter", "/advisories", "/about", "/methodology", "/disclaimer", "/contact"];
   const out: MetadataRoute.Sitemap = pages.map((p) => ({ url: `${SITE_URL}${p}`, changeFrequency: "daily", priority: p === "" ? 1 : 0.6 }));
   if (!isConfigured) return out;
   try {

@@ -280,6 +280,32 @@
     outline: 2px solid #2383e2;
     outline-offset: 2px;
   }
+  /* Inline: email and button on one row from 30rem up, consent on the row below. */
+  @media (min-width: 30rem) {
+    .hs-embed-inline form {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: 0.5rem;
+      align-items: start;
+    }
+    .hs-embed-inline form > * {
+      grid-column: 1 / -1;
+    }
+    .hs-embed-inline form > .hs_email {
+      grid-column: 1;
+      grid-row: 1;
+    }
+    .hs-embed-inline form > .hs_submit {
+      grid-column: 2;
+      grid-row: 1;
+      /* lines the button up with the input, under the field label */
+      padding-top: 1.5rem;
+    }
+    .hs-embed-inline form > .legal-consent-container {
+      grid-row: 2;
+      margin-bottom: 0;
+    }
+  }
   .hs-embed .submitted-message {
     font-size: 0.875rem;
     color: var(--color-ink);

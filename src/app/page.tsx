@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { IncidentTable } from "@/components/IncidentTable";
+import { NewsletterSignup } from "@/components/NewsletterSignup";
 import { LazyAttacksByDay, LazyMap, LazyTrends } from "@/components/home/Islands";
 import { EmptyState, NotConfigured } from "@/components/NotConfigured";
 import { SectionHeading } from "@/components/SectionHeading";
@@ -88,6 +89,11 @@ export default async function HomePage() {
       <section className="container-page mt-8">
         <LazyAttacksByDay />
       </section>
+
+      {/* Weekly email */}
+      <div className="container-page mt-10">
+        <NewsletterSignup variant="band" />
+      </div>
 
       {/* 02 Recently reported */}
       <section className="container-page mt-16" aria-labelledby="recent-title">
